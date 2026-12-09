@@ -1,0 +1,1 @@
+export default function NotFound(){return <main className="container" style={{padding:"100px 0"}}><div className="eyebrow">404 / Not found</div><h1 style={{fontSize:48}}>This page does not exist.</h1><a className="btn" href="/">Return to the website</a></main>}
