@@ -96,6 +96,9 @@ export async function submitMembership(formData:FormData) {
  if(!parsed.success) redirect("/join?error=invalid");
  if(parsed.data.website) redirect("/join?sent=1");
  const service=createServiceClient();
+ const {data:applicationSetting,error:applicationSettingError}=await service.from("website_settings").select("setting_value").eq("setting_key","membership_applications_open").maybeSingle();
+ if(applicationSettingError) redirect("/join?error=failed");
+ if(applicationSetting?.setting_value==="false") redirect("/join?error=closed");
  const headerStore=await headers();
  const ip=(headerStore.get("x-forwarded-for")||headerStore.get("x-real-ip")||"unknown").split(",")[0].trim();
  const rateKey=createHash("sha256").update(`${ip}:${parsed.data.email.toLowerCase()}`).digest("hex");
