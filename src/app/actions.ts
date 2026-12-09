@@ -110,3 +110,109 @@ export async function updatePassword(formData:FormData) {
  const password=String(formData.get("password")); if(password.length<12) redirect("/admin/reset-password?error=weak");
  const supabase=await createClient(); const {error}=await supabase.auth.updateUser({password}); if(error) redirect("/admin/reset-password?error=failed"); redirect("/admin?password=updated");
 }
+
+
+const projectSubmissionSchema=z.object({
+ submitter_name:z.string().trim().min(2).max(100),
+ email:z.string().trim().email().max(254),
+ grade:z.string().trim().min(1).max(30),
+ project_title:z.string().trim().min(2).max(160),
+ team_name:z.string().trim().max(120).optional().default(""),
+ problem:z.string().trim().min(20).max(3000),
+ solution:z.string().trim().min(20).max(3000),
+ demo_url:z.string().trim().url().max(1000).optional().or(z.literal("")),
+ repository_url:z.string().trim().url().max(1000).optional().or(z.literal("")),
+ ai_tools:z.string().trim().max(1000).optional().default(""),
+ team_reflection:z.string().trim().min(20).max(2000),
+ website:z.string().max(0).optional()
+});
+const adminAccessRequestSchema=z.object({
+ full_name:z.string().trim().min(2).max(100),
+ email:z.string().trim().email().max(254),
+ reason:z.string().trim().min(10).max(1000),
+ website:z.string().max(0).optional()
+});
+async function getSubmissionRateKey(email:string,scope:string){
+ const headerStore=await headers();
+ const ip=(headerStore.get("x-forwarded-for")||headerStore.get("x-real-ip")||"unknown").split(",")[0].trim();
+ return createHash("sha256").update(`${scope}:${ip}:${email.toLowerCase()}`).digest("hex");
+}
+export async function submitProjectSubmission(formData:FormData){
+ const parsed=projectSubmissionSchema.safeParse({
+  submitter_name:formData.get("submitter_name"),email:formData.get("email"),grade:formData.get("grade"),
+  project_title:formData.get("project_title"),team_name:formData.get("team_name"),problem:formData.get("problem"),
+  solution:formData.get("solution"),demo_url:formData.get("demo_url"),repository_url:formData.get("repository_url"),
+  ai_tools:formData.get("ai_tools"),team_reflection:formData.get("team_reflection"),website:formData.get("website")
+ });
+ if(!parsed.success) redirect("/submit-project?error=invalid");
+ if(parsed.data.website) redirect("/submit-project?sent=1");
+ const service=createServiceClient();
+ const {data:setting,error:settingError}=await service.from("website_settings").select("setting_value").eq("setting_key","project_submissions_open").maybeSingle();
+ if(settingError) redirect("/submit-project?error=failed");
+ if(setting?.setting_value==="false") redirect("/submit-project?error=closed");
+ const rateKey=await getSubmissionRateKey(parsed.data.email,"project-submission");
+ const {data:allowed,error:rateError}=await service.rpc("consume_membership_rate_limit",{p_key:rateKey});
+ if(rateError) redirect("/submit-project?error=failed");
+ if(!allowed) redirect("/submit-project?error=rate");
+ const {error}=await service.from("project_submissions").insert({
+  submitter_name:parsed.data.submitter_name,email:parsed.data.email.toLowerCase(),grade:parsed.data.grade,
+  project_title:parsed.data.project_title,team_name:parsed.data.team_name||null,problem:parsed.data.problem,
+  solution:parsed.data.solution,demo_url:parsed.data.demo_url||null,repository_url:parsed.data.repository_url||null,
+  ai_tools:parsed.data.ai_tools,team_reflection:parsed.data.team_reflection
+ });
+ if(error) redirect("/submit-project?error=failed");
+ redirect("/submit-project?sent=1");
+}
+export async function requestAdminAccess(formData:FormData){
+ const parsed=adminAccessRequestSchema.safeParse({
+  full_name:formData.get("full_name"),email:formData.get("email"),reason:formData.get("reason"),website:formData.get("website")
+ });
+ if(!parsed.success) redirect("/admin/request-access?error=invalid");
+ if(parsed.data.website) redirect("/admin/request-access?sent=1");
+ const service=createServiceClient();
+ const email=parsed.data.email.toLowerCase();
+ const {data:existingProfile,error:profileError}=await service.from("profiles").select("id").eq("email",email).maybeSingle();
+ if(profileError) redirect("/admin/request-access?error=failed");
+ if(existingProfile) redirect("/admin/request-access?error=already");
+ const rateKey=await getSubmissionRateKey(email,"admin-access-request");
+ const {data:allowed,error:rateError}=await service.rpc("consume_membership_rate_limit",{p_key:rateKey});
+ if(rateError) redirect("/admin/request-access?error=failed");
+ if(!allowed) redirect("/admin/request-access?error=rate");
+ const {error}=await service.from("admin_access_requests").insert({full_name:parsed.data.full_name,email,reason:parsed.data.reason});
+ if(error) redirect(`/admin/request-access?error=${error.code==="23505"?"pending":"failed"}`);
+ redirect("/admin/request-access?sent=1");
+}
+export async function reviewProjectSubmission(formData:FormData){
+ const admin=await requireAdmin();
+ const id=String(formData.get("id")||"");
+ const status=z.enum(["Submitted","Under Review","Accepted","Rejected"]).parse(String(formData.get("status")));
+ if(!id) throw new Error("Missing submission ID.");
+ const {error}=await admin.supabase.from("project_submissions").update({status,reviewed_at:new Date().toISOString()}).eq("id",id);
+ if(error) throw new Error(error.message);
+ await admin.supabase.from("activity_logs").insert({admin_id:admin.user.id,action:`project_submission_${status.toLowerCase().replaceAll(" ","_")}`,entity_type:"project_submissions",entity_id:id});
+ revalidatePath("/admin/submissions");revalidatePath("/admin");
+}
+export async function reviewAdminAccessRequest(formData:FormData){
+ const admin=await requireSuperAdmin();
+ const id=String(formData.get("id")||"");
+ const decision=z.enum(["Approved","Rejected"]).parse(String(formData.get("status")));
+ if(!id) throw new Error("Missing access request ID.");
+ const {data:request,error:requestError}=await admin.supabase.from("admin_access_requests").select("id,full_name,email,status").eq("id",id).maybeSingle();
+ if(requestError||!request) throw new Error("Access request not found.");
+ if(request.status!=="Pending") throw new Error("This access request has already been reviewed.");
+ if(decision==="Approved"){
+  const service=createServiceClient();
+  const {data:existing}=await service.from("profiles").select("id").eq("email",request.email.toLowerCase()).maybeSingle();
+  if(!existing){
+   const {data:invitation,error:inviteError}=await service.auth.admin.inviteUserByEmail(request.email,{data:{full_name:request.full_name}});
+   if(inviteError) throw new Error(`Invitation could not be sent: ${inviteError.message}`);
+   if(!invitation.user) throw new Error("Supabase did not return an invited user.");
+   const {error:profileInsertError}=await service.from("profiles").upsert({id:invitation.user.id,full_name:request.full_name,email:request.email.toLowerCase(),role:"content_editor"});
+   if(profileInsertError) throw new Error(profileInsertError.message);
+  }
+ }
+ const {error}=await admin.supabase.from("admin_access_requests").update({status:decision,reviewed_at:new Date().toISOString(),reviewed_by:admin.user.id}).eq("id",id);
+ if(error) throw new Error(error.message);
+ await admin.supabase.from("activity_logs").insert({admin_id:admin.user.id,action:`admin_access_request_${decision.toLowerCase()}`,entity_type:"admin_access_requests",entity_id:id});
+ revalidatePath("/admin/access-requests");revalidatePath("/admin/administrators");revalidatePath("/admin");
+}
