@@ -47,20 +47,20 @@ alter table public.admin_access_requests enable row level security;
 drop policy if exists "admins read project submissions" on public.project_submissions;
 create policy "admins read project submissions"
   on public.project_submissions for select to authenticated
-  using (public.is_admin());
+  using (private.is_admin());
 drop policy if exists "admins update project submissions" on public.project_submissions;
 create policy "admins update project submissions"
   on public.project_submissions for update to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+  using (private.is_admin()) with check (private.is_admin());
 
 drop policy if exists "super admins read access requests" on public.admin_access_requests;
 create policy "super admins read access requests"
   on public.admin_access_requests for select to authenticated
-  using (public.is_super_admin());
+  using (private.is_super_admin());
 drop policy if exists "super admins update access requests" on public.admin_access_requests;
 create policy "super admins update access requests"
   on public.admin_access_requests for update to authenticated
-  using (public.is_super_admin()) with check (public.is_super_admin());
+  using (private.is_super_admin()) with check (private.is_super_admin());
 
 grant select, update on public.project_submissions to authenticated;
 grant select, update on public.admin_access_requests to authenticated;
