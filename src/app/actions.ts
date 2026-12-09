@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAdmin, requireSuperAdmin } from "@/lib/auth";
 import { allowedTables, contentFields, type ContentTable, membershipSchema } from "@/lib/validators";
 
-const nullableFields=new Set(["publication_date","pdf_url","external_url","problem","solution","image_url","github_url","demo_url","registration_url","responsibilities","interests","source_url","event_date","related_research_id"]);
+const nullableFields=new Set(["publication_date","pdf_url","external_url","problem","solution","image_url","github_url","demo_url","registration_url","responsibilities","interests","source_url","event_date","achievement_date","certificate_url","related_research_id"]);
 function parseValue(key:string,value:FormDataEntryValue|null) {
  const raw=typeof value==="string"?value.trim():"";
  if (["featured","is_visible"].includes(key)) return raw==="true";
@@ -17,16 +17,16 @@ function parseValue(key:string,value:FormDataEntryValue|null) {
  if (["authors","technologies","team_members"].includes(key)) return raw?raw.split("\n").map(x=>x.trim()).filter(Boolean):[];
  if (nullableFields.has(key)&&raw==="") return null;
  if(raw.length>20000)throw new Error(`${key} is too long.`);
- if (["image_url","pdf_url","resource_url"].includes(key)&&raw&&!/^https?:\/\//i.test(raw)){if(raw.startsWith("/")||raw.includes("..")||raw.includes("\\")||raw.length>500)throw new Error(`${key} must be a valid storage path or HTTP(S) URL.`);}
- if (["image_url","pdf_url","external_url","github_url","demo_url","registration_url","source_url","resource_url"].includes(key)&&raw&&/^https?:\/\//i.test(raw)){let u:URL;try{u=new URL(raw)}catch{throw new Error(`${key} must be a valid URL.`)}if(!["https:","http:"].includes(u.protocol))throw new Error(`${key} must use HTTPS or HTTP.`);}
- if (["external_url","github_url","demo_url","registration_url","source_url"].includes(key)&&raw&&!/^https?:\/\//i.test(raw))throw new Error(`${key} must be an HTTP(S) URL.`);
+ if (["image_url","pdf_url","resource_url","certificate_url"].includes(key)&&raw&&!/^https?:\/\//i.test(raw)){if(raw.startsWith("/")||raw.includes("..")||raw.includes("\\")||raw.length>500)throw new Error(`${key} must be a valid storage path or HTTP(S) URL.`);}
+ if (["image_url","pdf_url","external_url","github_url","demo_url","registration_url","source_url","resource_url","certificate_url"].includes(key)&&raw&&/^https?:\/\//i.test(raw)){let u:URL;try{u=new URL(raw)}catch{throw new Error(`${key} must be a valid URL.`)}if(!["https:","http:"].includes(u.protocol))throw new Error(`${key} must use HTTPS or HTTP.`);}
+ if (["external_url","github_url","demo_url","registration_url","source_url","certificate_url"].includes(key)&&raw&&!/^https?:\/\//i.test(raw))throw new Error(`${key} must be an HTTP(S) URL.`);
  return raw;
 }
 export async function saveContent(formData:FormData) {
  const table=String(formData.get("table")) as ContentTable;
  if (!allowedTables.includes(table)) throw new Error("Unsupported content type.");
  const admin=table==="website_settings"?await requireSuperAdmin():await requireAdmin();
- const requiredByTable:Record<ContentTable,string[]>={research:["title"],projects:["title"],events:["title","event_date"],team_members:["name","position"],announcements:["title"],resources:["title","resource_url"],gallery:["image_url"],research_questions:["question"],website_settings:["setting_key","setting_value"]};
+ const requiredByTable:Record<ContentTable,string[]>={research:["title"],projects:["title"],events:["title","event_date"],team_members:["name","position"],announcements:["title"],resources:["title","resource_url"],gallery:["image_url"],research_questions:["question"],achievements:["title"],website_settings:["setting_key","setting_value"]};
  for(const field of requiredByTable[table]) if(!String(formData.get(field)||"").trim()) throw new Error(`${field} is required.`);
  const id=String(formData.get("id")||"");
  const payload:Record<string,unknown>={};
@@ -109,6 +109,43 @@ export async function submitMembership(formData:FormData) {
  if(error) redirect(`/join?error=${encodeURIComponent(error.code==="23505"?"duplicate":"failed")}`);
  redirect("/join?sent=1");
 }
+
+const contactMessageSchema=z.object({
+ full_name:z.string().trim().min(2).max(100),
+ email:z.string().trim().email().max(254),
+ subject:z.string().trim().min(2).max(160),
+ message:z.string().trim().min(10).max(3000),
+ website:z.string().max(0).optional()
+});
+export async function submitContactMessage(formData:FormData){
+ const parsed=contactMessageSchema.safeParse({
+  full_name:formData.get("full_name"),email:formData.get("email"),subject:formData.get("subject"),
+  message:formData.get("message"),website:formData.get("website")
+ });
+ if(!parsed.success) redirect("/#contact?error=invalid");
+ if(parsed.data.website) redirect("/#contact?sent=1");
+ const service=createServiceClient();
+ const rateKey=await getSubmissionRateKey(parsed.data.email,"contact-message");
+ const {data:allowed,error:rateError}=await service.rpc("consume_membership_rate_limit",{p_key:rateKey});
+ if(rateError||!allowed) redirect("/#contact?error=rate");
+ const {error}=await service.from("contact_messages").insert({
+  full_name:parsed.data.full_name,email:parsed.data.email.toLowerCase(),
+  subject:parsed.data.subject,message:parsed.data.message
+ });
+ if(error) redirect("/#contact?error=failed");
+ redirect("/#contact?sent=1");
+}
+export async function updateContactMessageStatus(formData:FormData){
+ const admin=await requireAdmin();
+ const id=String(formData.get("id")||"");
+ const status=z.enum(["New","Read","Replied","Archived"]).parse(String(formData.get("status")));
+ if(!id) throw new Error("Missing message ID.");
+ const {error}=await admin.supabase.from("contact_messages").update({status}).eq("id",id);
+ if(error) throw new Error(error.message);
+ await admin.supabase.from("activity_logs").insert({admin_id:admin.user.id,action:`contact_message_${status.toLowerCase()}`,entity_type:"contact_messages",entity_id:id});
+ revalidatePath("/admin/messages");revalidatePath("/admin");
+}
+
 export async function updatePassword(formData:FormData) {
  const password=String(formData.get("password")); if(password.length<12) redirect("/admin/reset-password?error=weak");
  const supabase=await createClient(); const {error}=await supabase.auth.updateUser({password}); if(error) redirect("/admin/reset-password?error=failed"); redirect("/admin?password=updated");
