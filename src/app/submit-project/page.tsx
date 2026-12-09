@@ -5,8 +5,8 @@ export const dynamic="force-dynamic";
 export default async function SubmitProject({searchParams}:{searchParams:Promise<{sent?:string;error?:string}>}){
  const p=await searchParams;
  const service=createServiceClient();
- const {data:setting}=await service.from("website_settings").select("setting_value").eq("setting_key","project_submissions_open").maybeSingle();
- const isOpen=setting?.setting_value!=="false";
+ const {data:setting,error:settingError}=await service.from("website_settings").select("setting_value").eq("setting_key","project_submissions_open").maybeSingle();
+ const isOpen=!settingError&&setting?.setting_value!=="false";
  return <main className="container" style={{padding:"70px 0",maxWidth:820}}>
   <a href="/#projects" className="tag">← Back to projects</a>
   <div className="sectionhead" style={{marginTop:30}}><div className="eyebrow">St. John AI Club / Project portal</div><h2>Submit a project</h2><p>Share a project your team has built. Include the problem, your solution, a working demo or source-code link, and an honest reflection on how AI contributed.</p></div>
