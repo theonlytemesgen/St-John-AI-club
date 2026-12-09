@@ -1,0 +1,8 @@
+import {requestAdminAccess} from "@/app/actions";
+export default async function RequestAccess({searchParams}:{searchParams:Promise<{sent?:string;error?:string}>}){
+ const p=await searchParams;
+ return <main className="container" style={{maxWidth:620,padding:"70px 0"}}><a href="/admin/login" className="tag">← Back to admin sign in</a><div className="card" style={{marginTop:24}}><div className="eyebrow">Restricted access</div><h1 style={{fontSize:36}}>Request admin access</h1><p className="muted">Send a request to the St. John AI Club Super Admin. Access is not automatic; requests are reviewed before an invitation is sent.</p>
+ {p.sent&&<div className="notice">Your request has been submitted for review.</div>}
+ {p.error&&<div className="notice danger">{p.error==="invalid"?"Please check the required fields.":p.error==="already"?"This email already has an administrator account.":p.error==="pending"?"A pending request already exists for this email.":p.error==="rate"?"Too many attempts. Please try again later.":"We could not submit your request. Please try again later."}</div>}
+ <form action={requestAdminAccess}><div className="field"><label>Full name *</label><input name="full_name" required minLength={2} maxLength={100}/></div><div className="field"><label>Email *</label><input name="email" type="email" required maxLength={254}/></div><div className="field"><label>Why do you need administrator access? *</label><textarea name="reason" required minLength={10} maxLength={1000}/></div><div style={{position:"absolute",left:"-10000px"}} aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div><button className="btn">Send access request</button></form></div></main>;
+}
