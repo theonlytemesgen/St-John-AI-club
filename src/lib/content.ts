@@ -20,7 +20,7 @@ export async function getPublicContent() {
  const failed=results.find((r:any)=>r.error);
  if(failed?.error) throw new Error(failed.error.message);
  const settingMap = Object.fromEntries((settings.data ?? []).map((x:any)=>[x.setting_key,x.setting_value]));
- async function signed(bucket:string,value:string|null){if(!value)return null;if(/^https?:\\/\\//i.test(value))return value;const {data,error}=await service.storage.from(bucket).createSignedUrl(value,3600);return error?null:data.signedUrl;}
+ async function signed(bucket:string,value:string|null){if(!value)return null;if(/^https?:\/\//i.test(value))return value;const {data,error}=await service.storage.from(bucket).createSignedUrl(value,3600);return error?null:data.signedUrl;}
  const [publicResearch,publicProjects,publicEvents,publicTeam,publicNews,publicGallery]=await Promise.all([
   Promise.all((research.data??[]).map(async (x:any)=>({...x,pdf_url:await signed("research-papers",x.pdf_url)}))),
   Promise.all((projects.data??[]).map(async (x:any)=>({...x,image_url:await signed("project-images",x.image_url)}))),
