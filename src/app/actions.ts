@@ -19,7 +19,7 @@ function parseValue(key:string,value:FormDataEntryValue|null) {
  if(raw.length>20000)throw new Error(`${key} is too long.`);
  if (["image_url","pdf_url","resource_url","certificate_url"].includes(key)&&raw&&!/^https?:\/\//i.test(raw)){if(raw.startsWith("/")||raw.includes("..")||raw.includes("\\")||raw.length>500)throw new Error(`${key} must be a valid storage path or HTTP(S) URL.`);}
  if (["image_url","pdf_url","external_url","github_url","demo_url","registration_url","source_url","resource_url","certificate_url"].includes(key)&&raw&&/^https?:\/\//i.test(raw)){let u:URL;try{u=new URL(raw)}catch{throw new Error(`${key} must be a valid URL.`)}if(!["https:","http:"].includes(u.protocol))throw new Error(`${key} must use HTTPS or HTTP.`);}
- if (["external_url","github_url","demo_url","registration_url","source_url","certificate_url"].includes(key)&&raw&&!/^https?:\/\//i.test(raw))throw new Error(`${key} must be an HTTP(S) URL.`);
+ if (["external_url","github_url","demo_url","registration_url","source_url"].includes(key)&&raw&&!/^https?:\/\//i.test(raw))throw new Error(`${key} must be an HTTP(S) URL.`);
  return raw;
 }
 export async function saveContent(formData:FormData) {
@@ -122,18 +122,19 @@ export async function submitContactMessage(formData:FormData){
   full_name:formData.get("full_name"),email:formData.get("email"),subject:formData.get("subject"),
   message:formData.get("message"),website:formData.get("website")
  });
- if(!parsed.success) redirect("/#contact?error=invalid");
- if(parsed.data.website) redirect("/#contact?sent=1");
+ if(!parsed.success) redirect("/?contact=invalid#contact");
+ if(parsed.data.website) redirect("/?contact=sent#contact");
  const service=createServiceClient();
  const rateKey=await getSubmissionRateKey(parsed.data.email,"contact-message");
  const {data:allowed,error:rateError}=await service.rpc("consume_membership_rate_limit",{p_key:rateKey});
- if(rateError||!allowed) redirect("/#contact?error=rate");
+ if(rateError) redirect("/?contact=failed#contact");
+ if(!allowed) redirect("/?contact=rate#contact");
  const {error}=await service.from("contact_messages").insert({
   full_name:parsed.data.full_name,email:parsed.data.email.toLowerCase(),
   subject:parsed.data.subject,message:parsed.data.message
  });
- if(error) redirect("/#contact?error=failed");
- redirect("/#contact?sent=1");
+ if(error) redirect("/?contact=failed#contact");
+ redirect("/?contact=sent#contact");
 }
 export async function updateContactMessageStatus(formData:FormData){
  const admin=await requireAdmin();
