@@ -13,6 +13,5 @@ export async function GET(request:Request){
  const rows=data??[];
  const columns=type==="applications"?["created_at","full_name","email","grade","interests","skills","motivation","status"]:type==="submissions"?["created_at","submitter_name","email","grade","project_title","team_name","problem","solution","demo_url","repository_url","ai_tools","team_reflection","status"]:["created_at","full_name","email","reason","status","reviewed_at"];
  const csv=[columns.map(quote).join(","),...rows.map((row:any)=>columns.map(key=>quote(row[key])).join(","))].join("\r\n");
- return new Response("\uFEFF"+csv,{headers:{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":`attachment; filename="st-john-ai-club-${type}.csv"
-}});
+ return new Response("\uFEFF"+csv,{headers:{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":`attachment; filename="st-john-ai-club-${type}.csv"`}});
 }
