@@ -1,0 +1,2 @@
+import LoginForm from "./login-form";
+export default function Login(){return <main className="container" style={{maxWidth:480,padding:"90px 0"}}><a href="/" className="tag">← Public website</a><div className="card" style={{marginTop:22}}><div className="eyebrow">Restricted access</div><h1 style={{fontSize:36}}>Admin sign in</h1><p className="muted">Only invited St. John AI Club administrators can access this dashboard.</p><LoginForm/></div></main>}
