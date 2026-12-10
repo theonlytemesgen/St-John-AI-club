@@ -45,3 +45,45 @@ body{background:#edf0f3;color:#20252b}
 .danger{background:#f7e8eb;border-color:#e2b8c1;color:#743a48}
 .smallbtn{background:#f8f9fa;border:1px solid #cbd2da;color:#303943}
 .smallbtn.dangerbtn{color:#a34356}
+
+
+/* Emerald Tech — bright, fresh, research-focused palette */
+:root{--bg:#f1faf6;--panel:#f7fcf9;--card:#ffffff;--blue:#087f5b;--cyan:#14a879;--text:#15352b;--muted:#60776d}
+body{background:#f1faf6;color:#15352b}
+.nav{background:rgba(250,255,252,.94);border-bottom:1px solid #d5e9df}
+.navlinks{color:#526b60}
+.navlinks a:hover{color:#087f5b}
+.brandmark{border-color:#20a879;color:#087f5b;box-shadow:0 0 22px #20a87922}
+.btn{background:linear-gradient(110deg,#087f5b,#20b486);color:#fff;box-shadow:0 5px 16px #087f5b22}
+.btn.secondary{background:#fff;border:1px solid #b9ddcc;color:#176b50}
+.hero{background:radial-gradient(ellipse at 78% 38%,#a7e8cb88,transparent 44%),radial-gradient(ellipse at 12% 82%,#d5f4e522,transparent 38%);border-bottom:1px solid #d9eee3}
+.hero:before{background-image:linear-gradient(#087f5b0d 1px,transparent 1px),linear-gradient(90deg,#087f5b0d 1px,transparent 1px)}
+.eyebrow{color:#07815b}
+.gradient{background:linear-gradient(100deg,#124d39 8%,#07815b 55%,#36bd91);background-clip:text;color:transparent}
+.lead,.sectionhead p,.muted{color:#60776d}
+.section{border-bottom:1px solid #dceee4}
+.card{background:linear-gradient(145deg,#fff,#f6fcf8);border:1px solid #d9eee3;box-shadow:0 8px 28px #174d3510}
+.card p{color:#60776d}
+.iconbox{background:#e1f5eb;color:#087f5b}
+.tag{border-color:#b9ddcc;color:#087f5b;background:#f5fcf8}
+.stat{background:#fff;border:1px solid #d9eee3}
+.stat strong{color:#087f5b}
+.stat span{color:#60776d}
+.itemimage{background:#e1f5eb}
+.field label{color:#456356}
+.field input,.field textarea,.field select{background:#fff;border:1px solid #c8e2d4;color:#15352b}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#20a879;box-shadow:0 0 0 3px #20a87918}
+.pillnav a{background:#f8fdf9;border:1px solid #d5e9df;color:#285a45}
+.footer{color:#60776d}
+.adminShell{background:#f1faf6}
+.sidebar{background:#e8f5ee;border-right:1px solid #d1e7da}
+.sideLink{color:#496456}
+.sideLink:hover,.sideLink.active{background:#d4eee0;color:#075d42}
+.adminMain{color:#15352b}
+.tablewrap{border-color:#d5e9df}
+.adminTable th,.adminTable td{border-bottom:1px solid #e1eee6}
+.adminTable th{color:#456356;background:#e9f5ee}
+.notice{background:#e3f5eb;border:1px solid #b9ddcc;color:#175c43}
+.danger{background:#fff0ed;border-color:#f1c7bd;color:#943f32}
+.smallbtn{background:#fff;border:1px solid #c8e2d4;color:#285a45}
+.smallbtn.dangerbtn{color:#a34356}
