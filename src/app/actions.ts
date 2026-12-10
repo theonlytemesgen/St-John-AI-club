@@ -257,3 +257,53 @@ export async function reviewAdminAccessRequest(formData:FormData){
  await admin.supabase.from("activity_logs").insert({admin_id:admin.user.id,action:`admin_access_request_${decision.toLowerCase()}`,entity_type:"admin_access_requests",entity_id:id});
  revalidatePath("/admin/access-requests");revalidatePath("/admin/administrators");revalidatePath("/admin");
 }
+
+const researchSubmissionSchema=z.object({
+ submitter_name:z.string().trim().min(2).max(100),
+ email:z.string().trim().email().max(254),
+ grade:z.string().trim().min(1).max(30),
+ paper_title:z.string().trim().min(3).max(200),
+ coauthors:z.string().trim().max(500).optional().default(""),
+ research_area:z.string().trim().min(2).max(100),
+ abstract:z.string().trim().min(50).max(5000),
+ methodology:z.string().trim().max(5000).optional().default(""),
+ paper_url:z.string().trim().url().max(1000),
+ dataset_url:z.string().trim().url().max(1000).optional().or(z.literal("")),
+ website:z.string().max(0).optional()
+});
+export async function submitResearchSubmission(formData:FormData){
+ const parsed=researchSubmissionSchema.safeParse({
+  submitter_name:formData.get("submitter_name"),email:formData.get("email"),grade:formData.get("grade"),
+  paper_title:formData.get("paper_title"),coauthors:formData.get("coauthors"),research_area:formData.get("research_area"),
+  abstract:formData.get("abstract"),methodology:formData.get("methodology"),paper_url:formData.get("paper_url"),
+  dataset_url:formData.get("dataset_url"),website:formData.get("website")
+ });
+ if(!parsed.success) redirect("/submit-work?research=invalid");
+ if(parsed.data.website) redirect("/submit-work?research=sent");
+ const service=createServiceClient();
+ const {data:setting,error:settingError}=await service.from("website_settings").select("setting_value").eq("setting_key","research_submissions_open").maybeSingle();
+ if(settingError) redirect("/submit-work?research=failed");
+ if(setting?.setting_value==="false") redirect("/submit-work?research=closed");
+ const rateKey=await getSubmissionRateKey(parsed.data.email,"research-submission");
+ const {data:allowed,error:rateError}=await service.rpc("consume_membership_rate_limit",{p_key:rateKey});
+ if(rateError) redirect("/submit-work?research=failed");
+ if(!allowed) redirect("/submit-work?research=rate");
+ const {error}=await service.from("research_submissions").insert({
+  submitter_name:parsed.data.submitter_name,email:parsed.data.email.toLowerCase(),grade:parsed.data.grade,
+  paper_title:parsed.data.paper_title,coauthors:parsed.data.coauthors,research_area:parsed.data.research_area,
+  abstract:parsed.data.abstract,methodology:parsed.data.methodology,paper_url:parsed.data.paper_url,
+  dataset_url:parsed.data.dataset_url||null
+ });
+ if(error) redirect("/submit-work?research=failed");
+ redirect("/submit-work?research=sent");
+}
+export async function reviewResearchSubmission(formData:FormData){
+ const admin=await requireAdmin();
+ const id=String(formData.get("id")||"");
+ const status=z.enum(["Submitted","Under Review","Accepted","Rejected"]).parse(String(formData.get("status")));
+ if(!id) throw new Error("Missing research submission ID.");
+ const {error}=await admin.supabase.from("research_submissions").update({status,reviewed_at:new Date().toISOString()}).eq("id",id);
+ if(error) throw new Error(error.message);
+ await admin.supabase.from("activity_logs").insert({admin_id:admin.user.id,action:`research_submission_${status.toLowerCase().replaceAll(" ","_")}`,entity_type:"research_submissions",entity_id:id});
+ revalidatePath("/admin/research-submissions");revalidatePath("/admin");
+}
