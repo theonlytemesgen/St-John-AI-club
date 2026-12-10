@@ -187,7 +187,7 @@ export async function submitProjectSubmission(formData:FormData){
   ai_tools:formData.get("ai_tools"),team_reflection:formData.get("team_reflection"),website:formData.get("website")
  });
  if(!parsed.success) redirect(returnPath+"?project=invalid");
- if(parsed.data.website) redirect(returnPath+"?project=1");
+ if(parsed.data.website) redirect(returnPath+"?project=sent");
  const service=createServiceClient();
  const {data:setting,error:settingError}=await service.from("website_settings").select("setting_value").eq("setting_key","project_submissions_open").maybeSingle();
  if(settingError) redirect(returnPath+"?project=failed");
@@ -203,7 +203,7 @@ export async function submitProjectSubmission(formData:FormData){
   ai_tools:parsed.data.ai_tools,team_reflection:parsed.data.team_reflection
  });
  if(error) redirect(returnPath+"?project=failed");
- redirect(returnPath+"?project=1");
+ redirect(returnPath+"?project=sent");
 }
 export async function requestAdminAccess(formData:FormData){
  const parsed=adminAccessRequestSchema.safeParse({
