@@ -155,3 +155,12 @@ body{background:#fffaf3;color:#292522}
 .tag:hover,.smallbtn:hover{border-color:#ed7134}
 .notice.danger{background:#fff0ed;border-color:#efc2b9;color:#943f32}
 @media(prefers-reduced-motion:reduce){.card:hover,.btn:hover,.tag:hover,.smallbtn:hover{transform:none}}
+
+/* Give the school mark and AI Club identity clear breathing room */
+.navinner{gap:28px}
+.brand{gap:17px;flex-shrink:0;margin-right:12px;letter-spacing:.035em}
+.brand img{flex-shrink:0}
+.brandmark{flex-shrink:0;margin-left:2px}
+.navlinks{margin-left:auto;gap:clamp(10px,1.15vw,17px)}
+@media(max-width:1100px){.navinner{gap:18px}.brand{gap:14px;margin-right:6px}}
+@media(max-width:900px){.navinner{gap:16px}.brand{gap:16px;margin-right:0}}
