@@ -87,3 +87,15 @@ body{background:#f1faf6;color:#15352b}
 .danger{background:#fff0ed;border-color:#f1c7bd;color:#943f32}
 .smallbtn{background:#fff;border:1px solid #c8e2d4;color:#285a45}
 .smallbtn.dangerbtn{color:#a34356}
+
+
+/* Scroll interactions and gentle motion */
+html{scroll-behavior:smooth;scroll-padding-top:92px}
+.scroll-reveal{opacity:0;transform:translateY(26px);transition:opacity .72s ease,transform .72s cubic-bezier(.2,.7,.2,1)}
+.scroll-reveal.is-visible{opacity:1;transform:translateY(0)}
+.card{transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease}
+.card:hover{transform:translateY(-5px);box-shadow:0 14px 34px #087f5b18;border-color:#a9d9c1}
+.btn,.smallbtn,.tag,.sideLink{transition:transform .2s ease,background-color .2s ease,border-color .2s ease,box-shadow .2s ease}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px #087f5b25}
+.tag:hover,.smallbtn:hover{border-color:#20a879;transform:translateY(-1px)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.scroll-reveal{opacity:1;transform:none;transition:none}.card,.btn,.smallbtn,.tag,.sideLink{transition:none}.card:hover,.btn:hover,.tag:hover,.smallbtn:hover{transform:none}}
