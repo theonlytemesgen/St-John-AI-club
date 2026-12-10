@@ -179,30 +179,31 @@ async function getSubmissionRateKey(email:string,scope:string){
  return createHash("sha256").update(`${scope}:${ip}:${email.toLowerCase()}`).digest("hex");
 }
 export async function submitProjectSubmission(formData:FormData){
+ const returnPath=formData.get("return_to")==="/submit-work"?"/submit-work":"/submit-project";
  const parsed=projectSubmissionSchema.safeParse({
   submitter_name:formData.get("submitter_name"),email:formData.get("email"),grade:formData.get("grade"),
   project_title:formData.get("project_title"),team_name:formData.get("team_name"),problem:formData.get("problem"),
   solution:formData.get("solution"),demo_url:formData.get("demo_url"),repository_url:formData.get("repository_url"),
   ai_tools:formData.get("ai_tools"),team_reflection:formData.get("team_reflection"),website:formData.get("website")
  });
- if(!parsed.success) redirect("/submit-project?error=invalid");
- if(parsed.data.website) redirect("/submit-project?sent=1");
+ if(!parsed.success) redirect(returnPath+"?project=invalid");
+ if(parsed.data.website) redirect(returnPath+"?project=1");
  const service=createServiceClient();
  const {data:setting,error:settingError}=await service.from("website_settings").select("setting_value").eq("setting_key","project_submissions_open").maybeSingle();
- if(settingError) redirect("/submit-project?error=failed");
- if(setting?.setting_value==="false") redirect("/submit-project?error=closed");
+ if(settingError) redirect(returnPath+"?project=failed");
+ if(setting?.setting_value==="false") redirect(returnPath+"?project=closed");
  const rateKey=await getSubmissionRateKey(parsed.data.email,"project-submission");
  const {data:allowed,error:rateError}=await service.rpc("consume_membership_rate_limit",{p_key:rateKey});
- if(rateError) redirect("/submit-project?error=failed");
- if(!allowed) redirect("/submit-project?error=rate");
+ if(rateError) redirect(returnPath+"?project=failed");
+ if(!allowed) redirect(returnPath+"?project=rate");
  const {error}=await service.from("project_submissions").insert({
   submitter_name:parsed.data.submitter_name,email:parsed.data.email.toLowerCase(),grade:parsed.data.grade,
   project_title:parsed.data.project_title,team_name:parsed.data.team_name||null,problem:parsed.data.problem,
   solution:parsed.data.solution,demo_url:parsed.data.demo_url||null,repository_url:parsed.data.repository_url||null,
   ai_tools:parsed.data.ai_tools,team_reflection:parsed.data.team_reflection
  });
- if(error) redirect("/submit-project?error=failed");
- redirect("/submit-project?sent=1");
+ if(error) redirect(returnPath+"?project=failed");
+ redirect(returnPath+"?project=1");
 }
 export async function requestAdminAccess(formData:FormData){
  const parsed=adminAccessRequestSchema.safeParse({
