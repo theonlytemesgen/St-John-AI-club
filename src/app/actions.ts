@@ -122,19 +122,19 @@ export async function submitContactMessage(formData:FormData){
   full_name:formData.get("full_name"),email:formData.get("email"),subject:formData.get("subject"),
   message:formData.get("message"),website:formData.get("website")
  });
- if(!parsed.success) redirect("/?contact=invalid#contact");
- if(parsed.data.website) redirect("/?contact=sent#contact");
+ if(!parsed.success) redirect("/contact?contact=invalid");
+ if(parsed.data.website) redirect("/contact?contact=sent");
  const service=createServiceClient();
  const rateKey=await getSubmissionRateKey(parsed.data.email,"contact-message");
  const {data:allowed,error:rateError}=await service.rpc("consume_membership_rate_limit",{p_key:rateKey});
- if(rateError) redirect("/?contact=failed#contact");
- if(!allowed) redirect("/?contact=rate#contact");
+ if(rateError) redirect("/contact?contact=failed");
+ if(!allowed) redirect("/contact?contact=rate");
  const {error}=await service.from("contact_messages").insert({
   full_name:parsed.data.full_name,email:parsed.data.email.toLowerCase(),
   subject:parsed.data.subject,message:parsed.data.message
  });
- if(error) redirect("/?contact=failed#contact");
- redirect("/?contact=sent#contact");
+ if(error) redirect("/contact?contact=failed");
+ redirect("/contact?contact=sent");
 }
 export async function updateContactMessageStatus(formData:FormData){
  const admin=await requireAdmin();
