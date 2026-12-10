@@ -503,3 +503,83 @@ html[data-theme="dark"] .hero:after {
 @media(prefers-reduced-motion:reduce) {
   .hero:before,.hero:after { animation:none !important; }
 }
+
+
+/* AI-inspired animated neural network — connected nodes and flowing signals */
+.hero:before {
+  z-index:0;
+  opacity:.52;
+  background-image:
+    linear-gradient(28deg,transparent 49.7%,#168bda20 49.9%,#168bda20 50.1%,transparent 50.3%),
+    linear-gradient(148deg,transparent 49.7%,#168bda1c 49.9%,#168bda1c 50.1%,transparent 50.3%),
+    radial-gradient(circle at 12% 26%,#078dff 0 2px,transparent 4px),
+    radial-gradient(circle at 31% 15%,#00bce9 0 3px,transparent 5px),
+    radial-gradient(circle at 48% 38%,#078dff 0 2px,transparent 4px),
+    radial-gradient(circle at 70% 20%,#00bce9 0 3px,transparent 5px),
+    radial-gradient(circle at 88% 43%,#078dff 0 2px,transparent 4px),
+    radial-gradient(circle at 76% 76%,#00bce9 0 3px,transparent 5px),
+    radial-gradient(circle at 48% 82%,#078dff 0 2px,transparent 4px),
+    radial-gradient(circle at 22% 72%,#00bce9 0 3px,transparent 5px);
+  background-size:100% 100%;
+  mask-image:linear-gradient(to bottom,transparent 3%,#000 20%,#000 82%,transparent);
+  animation:ai-neural-drift 28s ease-in-out infinite alternate;
+}
+.hero:after {
+  content:"";
+  position:absolute;
+  z-index:1;
+  pointer-events:none;
+  width:68%;
+  height:100%;
+  right:-3%;
+  top:0;
+  transform:none;
+  border-radius:0;
+  opacity:.72;
+  background-image:
+    linear-gradient(28deg,transparent 49.75%,#00aeea30 49.9%,#00aeea30 50.1%,transparent 50.25%),
+    linear-gradient(148deg,transparent 49.75%,#075bff28 49.9%,#075bff28 50.1%,transparent 50.25%),
+    linear-gradient(90deg,transparent 49.8%,#00aeea20 49.95%,#00aeea20 50.05%,transparent 50.2%),
+    radial-gradient(circle at 12% 26%,#00aeea 0 3px,transparent 5px),
+    radial-gradient(circle at 31% 15%,#075bff 0 4px,transparent 7px),
+    radial-gradient(circle at 48% 38%,#00cfff 0 3px,transparent 5px),
+    radial-gradient(circle at 70% 20%,#075bff 0 4px,transparent 7px),
+    radial-gradient(circle at 88% 43%,#00cfff 0 3px,transparent 5px),
+    radial-gradient(circle at 76% 76%,#075bff 0 4px,transparent 7px),
+    radial-gradient(circle at 48% 82%,#00cfff 0 3px,transparent 5px),
+    radial-gradient(circle at 22% 72%,#075bff 0 4px,transparent 7px);
+  background-size:100% 100%;
+  filter:drop-shadow(0 0 9px #00bce94a);
+  animation:ai-signal-flow 16s ease-in-out infinite alternate;
+}
+@keyframes ai-neural-drift {
+  from { background-position:0 0; opacity:.36; }
+  to { background-position:18px -12px; opacity:.66; }
+}
+@keyframes ai-signal-flow {
+  0%,100% { transform:translate3d(0,0,0); filter:drop-shadow(0 0 7px #00bce930); }
+  50% { transform:translate3d(-9px,7px,0); filter:drop-shadow(0 0 15px #00bce96b); }
+}
+html[data-theme="dark"] .hero:before {
+  opacity:.72;
+  background-image:
+    linear-gradient(28deg,transparent 49.7%,#00cfff38 49.9%,#00cfff38 50.1%,transparent 50.3%),
+    linear-gradient(148deg,transparent 49.7%,#4d91ff35 49.9%,#4d91ff35 50.1%,transparent 50.3%),
+    radial-gradient(circle at 12% 26%,#00cfff 0 2px,transparent 4px),
+    radial-gradient(circle at 31% 15%,#4d91ff 0 3px,transparent 5px),
+    radial-gradient(circle at 48% 38%,#00cfff 0 2px,transparent 4px),
+    radial-gradient(circle at 70% 20%,#4d91ff 0 3px,transparent 5px),
+    radial-gradient(circle at 88% 43%,#00cfff 0 2px,transparent 4px),
+    radial-gradient(circle at 76% 76%,#4d91ff 0 3px,transparent 5px),
+    radial-gradient(circle at 48% 82%,#00cfff 0 2px,transparent 4px),
+    radial-gradient(circle at 22% 72%,#4d91ff 0 3px,transparent 5px);
+}
+html[data-theme="dark"] .hero:after { opacity:.94; }
+@media(max-width:700px) {
+  .hero:before { opacity:.3; }
+  .hero:after { width:110%; right:-38%; opacity:.38; }
+  html[data-theme="dark"] .hero:after { opacity:.55; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .hero:before,.hero:after { animation:none !important; }
+}
