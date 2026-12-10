@@ -107,3 +107,51 @@ html{scroll-behavior:smooth;scroll-padding-top:92px}
 .navlinks{gap:clamp(8px,1vw,15px);font-size:12px}
 .navlinks a:not(.btn){white-space:nowrap}
 @media(max-width:1100px){.navlinks{gap:9px;font-size:11px}.navlinks .btn{padding:10px 12px}}
+
+
+/* Atomic Energy — vivid, optimistic, high-energy research identity */
+:root{--bg:#fffaf3;--panel:#fffdf9;--card:#ffffff;--blue:#e23b2e;--cyan:#ff8a24;--text:#292522;--muted:#76685e}
+body{background:#fffaf3;color:#292522}
+.nav{background:rgba(255,253,249,.96);border-bottom:1px solid #f2dfcf}
+.navlinks{color:#66564d}
+.navlinks a:hover{color:#e23b2e}
+.brandmark{border-color:#f07832;color:#e23b2e;box-shadow:0 0 22px #f0783228}
+.btn{background:linear-gradient(110deg,#e23b2e,#f07832 65%,#ffad32);color:#fff;box-shadow:0 6px 18px #e23b2e25}
+.btn.secondary{background:#fff;border:1px solid #f0c9ae;color:#b9362a;box-shadow:none}
+.hero{background:radial-gradient(ellipse at 78% 34%,#ffcf7d99,transparent 42%),radial-gradient(ellipse at 12% 82%,#ffb19a55,transparent 38%),linear-gradient(125deg,#fff9ef 0%,#fffdf9 52%,#fff1df 100%);border-bottom:1px solid #f4dfc9}
+.hero:before{background-image:linear-gradient(#e85b3210 1px,transparent 1px),linear-gradient(90deg,#e85b3210 1px,transparent 1px)}
+.eyebrow{color:#d4482d}
+.gradient{background:linear-gradient(100deg,#bd2e28 5%,#ed572b 48%,#f59a24 88%);background-clip:text;color:transparent}
+.lead,.sectionhead p,.muted{color:#76685e}
+.section{border-bottom:1px solid #f1e2d5}
+.card{background:linear-gradient(145deg,#fff 0%,#fffaf4 100%);border:1px solid #f1dfcf;box-shadow:0 8px 28px #7d3c1a0d}
+.card p{color:#76685e}
+.iconbox{background:#fff0df;color:#df492d}
+.tag{border-color:#f0c6a6;color:#c13c2d;background:#fffaf4}
+.stat{background:#fff;border:1px solid #f1dfcf}
+.stat strong{color:#df492d}
+.stat span{color:#76685e}
+.itemimage{background:#fff0df}
+.field label{color:#665047}
+.field input,.field textarea,.field select{background:#fff;border:1px solid #ebd5c3;color:#292522}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#ed7134;box-shadow:0 0 0 3px #ed71341c}
+.pillnav a{background:#fffdf9;border:1px solid #f0dfd1;color:#68483d}
+.footer{color:#76685e}
+.adminShell{background:#fffaf3}
+.sidebar{background:#fff2e4;border-right:1px solid #efd9c4}
+.sideLink{color:#66564d}
+.sideLink:hover,.sideLink.active{background:#ffe2c5;color:#a72e25}
+.adminMain{color:#292522}
+.tablewrap{border-color:#f0dfd1}
+.adminTable th,.adminTable td{border-bottom:1px solid #f1e5da}
+.adminTable th{color:#6d5144;background:#fff1e3}
+.notice{background:#fff0df;border:1px solid #f2c9a7;color:#91412b}
+.danger{background:#fff0ed;border-color:#efc2b9;color:#943f32}
+.smallbtn{background:#fff;border:1px solid #ebd5c3;color:#68483d}
+.smallbtn.dangerbtn{color:#a34356}
+.pageintro{background:linear-gradient(180deg,#fff0dc 0%,#fffaf3 100%);border-bottom:1px solid #f1dfcf}
+.card:hover{box-shadow:0 14px 34px #e45a3020;border-color:#efb98f}
+.btn:hover{box-shadow:0 9px 22px #e23b2e30}
+.tag:hover,.smallbtn:hover{border-color:#ed7134}
+.notice.danger{background:#fff0ed;border-color:#efc2b9;color:#943f32}
+@media(prefers-reduced-motion:reduce){.card:hover,.btn:hover,.tag:hover,.smallbtn:hover{transform:none}}
