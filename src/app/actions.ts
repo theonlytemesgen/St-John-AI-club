@@ -67,10 +67,18 @@ export async function inviteAdmin(formData:FormData) {
  const role=z.enum(["content_editor","super_admin"]).parse(String(formData.get("role")));
  const service=createServiceClient();
  const {data,error}=await service.auth.admin.inviteUserByEmail(email,{data:{full_name}});
- if(error) throw new Error(error.message);
- if(data.user){const {error:profileError}=await service.from("profiles").upsert({id:data.user.id,email,full_name,role}); if(profileError) throw new Error(profileError.message);}
- await admin.supabase.from("activity_logs").insert({admin_id:admin.user.id,action:"invite_admin",entity_type:"profiles",entity_id:data.user?.id??null});
+ if(error){
+  const message=error.message.toLowerCase();
+  if(message.includes("rate limit")||message.includes("too many requests")) redirect("/admin/administrators?invite=rate_limit");
+  if(message.includes("already")||message.includes("registered")||message.includes("exists")) redirect("/admin/administrators?invite=exists");
+  redirect("/admin/administrators?invite=failed");
+ }
+ if(!data.user) redirect("/admin/administrators?invite=failed");
+ const {error:profileError}=await service.from("profiles").upsert({id:data.user.id,email,full_name,role});
+ if(profileError) redirect("/admin/administrators?invite=profile");
+ await admin.supabase.from("activity_logs").insert({admin_id:admin.user.id,action:"invite_admin",entity_type:"profiles",entity_id:data.user.id});
  revalidatePath("/admin/administrators");
+ redirect("/admin/administrators?invite=sent");
 }
 
 export async function changeAdminRole(formData:FormData) {
