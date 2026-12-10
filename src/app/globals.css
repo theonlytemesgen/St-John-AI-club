@@ -164,3 +164,20 @@ body{background:#fffaf3;color:#292522}
 .navlinks{margin-left:auto;gap:clamp(10px,1.15vw,17px)}
 @media(max-width:1100px){.navinner{gap:18px}.brand{gap:14px;margin-right:6px}}
 @media(max-width:900px){.navinner{gap:16px}.brand{gap:16px;margin-right:0}}
+
+/* Refined header: school identity anchored left, club identity clearly separated */
+.navinner{justify-content:flex-start;gap:0}
+.school-logo{display:flex;align-items:center;justify-content:center;flex:0 0 48px;width:48px;height:48px;margin-right:34px}
+.school-logo img{display:block;width:44px;height:44px;object-fit:contain;border-radius:8px;background:#fff;padding:2px}
+.brand{gap:12px;flex-shrink:0;margin:0 28px 0 0;letter-spacing:.06em;font-size:15px}
+.brandmark{width:40px;height:40px;border-radius:13px}
+.navlinks{margin-left:auto;gap:clamp(9px,1vw,15px)}
+.navlinks .nav-join,.nav-join{position:relative;isolation:isolate;overflow:hidden;gap:9px;padding:12px 17px;border-radius:999px;background:linear-gradient(115deg,#c92f27 0%,#ed572d 48%,#ff9b28 100%);box-shadow:0 7px 20px #e34c2b35,inset 0 1px 0 #ffffff66;color:#fff;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.nav-join:before{content:"";position:absolute;z-index:-1;inset:0;transform:translateX(-120%);background:linear-gradient(100deg,transparent 20%,#ffffff55 50%,transparent 80%);transition:transform .65s ease}
+.nav-join:hover:before{transform:translateX(120%)}
+.navlinks .nav-join:hover,.nav-join:hover{transform:translateY(-2px);box-shadow:0 10px 26px #e34c2b48,inset 0 1px 0 #ffffff77}
+.nav-join svg{transition:transform .2s ease}
+.nav-join:hover svg{transform:translate(2px,-2px)}
+@media(max-width:1100px){.school-logo{margin-right:22px}.brand{margin-right:18px}.navlinks{gap:8px;font-size:10px}.navlinks .nav-join{padding:10px 12px}}
+@media(max-width:900px){.navinner{justify-content:flex-start}.school-logo{margin-right:22px}.brand{margin:0}.mobilemenu{margin-left:auto}.navlinks{display:none}}
+@media(max-width:600px){.school-logo{width:42px;flex-basis:42px;height:44px;margin-right:18px}.school-logo img{width:40px;height:40px}.brandmark{width:38px;height:38px}}
