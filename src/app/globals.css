@@ -658,3 +658,64 @@ html[data-theme="dark"] .hero {
 @media(prefers-reduced-motion:reduce) {
   body::before, body::after, .hero { animation: none !important; }
 }
+
+
+/* Smooth, compact responsive navigation */
+.mobile-nav-panel { display:none; }
+@media(max-width:900px) {
+  .nav { overflow:visible; }
+  .navinner { min-height:76px; }
+  .mobile-nav-panel {
+    display:block;
+    width:100%;
+    max-height:0;
+    overflow:hidden;
+    opacity:0;
+    transform:translateY(-8px);
+    border-top:1px solid transparent;
+    transition:max-height .38s cubic-bezier(.22,.75,.25,1),opacity .22s ease,transform .28s ease,border-color .22s ease;
+    will-change:max-height,opacity,transform;
+  }
+  .mobile-nav-panel.is-open {
+    max-height:560px;
+    opacity:1;
+    transform:translateY(0);
+    border-top-color:var(--border);
+  }
+  .mobile-nav-grid {
+    width:min(100% - 28px,760px);
+    margin:0 auto;
+    padding:14px 0 18px;
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+  }
+  .mobile-nav-link {
+    display:flex;
+    align-items:center;
+    min-height:42px;
+    padding:10px 12px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    background:var(--panel);
+    color:var(--text);
+    font-size:13px;
+    font-weight:600;
+    transition:background-color .18s ease,border-color .18s ease,transform .18s ease;
+  }
+  .mobile-nav-link:hover,.mobile-nav-link:focus-visible {
+    background:var(--soft);
+    border-color:var(--primary);
+    transform:translateY(-1px);
+    outline:none;
+  }
+  .mobile-nav-join { grid-column:1/-1; justify-content:center; margin:4px 0 0; }
+  .mobilemenu { min-width:42px; min-height:42px; display:grid; place-items:center; }
+}
+@media(max-width:600px) {
+  .mobile-nav-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .mobile-nav-link { min-height:44px; padding:11px 12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .mobile-nav-panel,.mobile-nav-link { transition:none !important; transform:none !important; }
+}
