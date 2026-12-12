@@ -2,8 +2,7 @@ import { SiteNav, FocusCards } from "./components";
 import { getPublicContent } from "@/lib/content";
 import { ArrowRight, ArrowUpRight, Atom, BookOpen, CalendarDays, Code2, Users } from "lucide-react";
 export const dynamic="force-dynamic";
-export default async function Home(){
- const d=await getPublicContent();
+export default function Home(){
  const sections=[
   {href:"/about",title:"About",description:"Our mission, values, and six areas of focus.",icon:Atom},
   {href:"/projects",title:"Projects",description:"Student-built software, experiments, and prototypes.",icon:Code2},
