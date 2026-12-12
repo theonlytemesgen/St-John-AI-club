@@ -725,3 +725,47 @@ html[data-theme="dark"] .hero {
   .navlinks { display:none; }
   .mobilemenu { display:grid; }
 }
+
+/* The tablet hamburger needs the same animated panel as the phone layout. */
+@media(min-width:901px) and (max-width:1180px) {
+  .mobile-nav-panel {
+    display:block;
+    width:100%;
+    max-height:0;
+    overflow:hidden;
+    opacity:0;
+    transform:translateY(-8px);
+    border-top:1px solid transparent;
+    transition:max-height .38s cubic-bezier(.22,.75,.25,1),opacity .22s ease,transform .28s ease,border-color .22s ease;
+  }
+  .mobile-nav-panel.is-open {
+    max-height:560px;
+    opacity:1;
+    transform:translateY(0);
+    border-top-color:var(--border);
+  }
+  .mobile-nav-grid {
+    width:min(100% - 28px,760px);
+    margin:0 auto;
+    padding:14px 0 18px;
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+  }
+  .mobile-nav-link {
+    display:flex;
+    align-items:center;
+    min-height:42px;
+    padding:10px 12px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    background:var(--panel);
+    color:var(--text);
+    font-size:13px;
+    font-weight:600;
+  }
+  .mobile-nav-join { grid-column:1/-1; justify-content:center; margin:4px 0 0; }
+}
+@media(min-width:901px) and (max-width:1180px) and (prefers-reduced-motion:reduce) {
+  .mobile-nav-panel { transition:none !important; transform:none !important; }
+}
