@@ -719,3 +719,9 @@ html[data-theme="dark"] .hero {
 @media(prefers-reduced-motion:reduce) {
   .mobile-nav-panel,.mobile-nav-link { transition:none !important; transform:none !important; }
 }
+
+/* Keep the full navigation from compressing or wrapping on tablet-sized screens. */
+@media(max-width:1180px) {
+  .navlinks { display:none; }
+  .mobilemenu { display:grid; }
+}
