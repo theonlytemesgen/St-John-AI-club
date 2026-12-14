@@ -928,3 +928,39 @@ h1,h2,h3,h4 { font-family:Georgia,'Times New Roman',serif !important; font-weigh
  .school-logo img { max-height:40px; }
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition:none !important; animation:none !important; } }
+
+
+/* Static interaction policy: no hover movement, scaling, glow, or animated tabs. */
+@media (hover:hover) {
+  a:hover, button:hover, [role="button"]:hover,
+  .btn:hover, .smallbtn:hover, .tag:hover, .sideLink:hover,
+  .navlinks a:hover, .mobile-nav-link:hover,
+  .home-link-item:hover, .card:hover {
+    transform:none !important;
+    translate:none !important;
+    scale:none !important;
+    box-shadow:none !important;
+    filter:none !important;
+    animation:none !important;
+  }
+}
+*,*::before,*::after {
+  scroll-behavior:auto !important;
+  animation-duration:0s !important;
+  animation-delay:0s !important;
+}
+a,button,[role="button"],.btn,.smallbtn,.tag,.sideLink,
+.navlinks a,.mobile-nav-link,.home-link-item,.card,
+.mobile-nav-panel {
+  transition:none !important;
+}
+a:hover,button:hover,[role="button"]:hover,
+.navlinks a:hover,.mobile-nav-link:hover,.home-link-item:hover {
+  color:inherit;
+  background-color:inherit;
+  border-color:inherit;
+}
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible {
+  outline:2px solid #54775a;
+  outline-offset:3px;
+}
