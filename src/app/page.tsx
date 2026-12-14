@@ -13,7 +13,7 @@ export default function Home(){
  return <><SiteNav/><main>
  <section className="hero"><div className="container heroContent">
  <div className="eyebrow">A STUDENT COMMUNITY AT ST. JOHN · ADDIS ABABA</div>
- <h1><span className="gradient">Curious minds.<br/>Shared discoveries.</h1>
+ <h1><span className="gradient">Curious minds.</span><br/>Shared discoveries.</h1>
  <p className="lead">We are students who learn together, ask questions, explore ideas, and turn what we discover into useful projects.</p>
  <p className="muted">St. John Baptist De La Salle Catholic School</p>
  <div className="actions"><a className="btn" href="/projects">Explore our projects <ArrowRight size={16}/></a><a className="btn secondary" href="/join">Join the club <ArrowUpRight size={16}/></a></div>
