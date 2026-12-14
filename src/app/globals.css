@@ -964,3 +964,14 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible {
   outline:2px solid #54775a;
   outline-offset:3px;
 }
+
+
+/* Use the official St. John campus hero photograph as the AI Club homepage background. */
+.hero {
+  background-image:
+    linear-gradient(90deg, rgba(248, 249, 244, 0.88) 0%, rgba(248, 249, 244, 0.76) 48%, rgba(248, 249, 244, 0.50) 100%),
+    url("https://global.stjohn.edu.et/global-assets/home/hero-campus.jpg") !important;
+  background-size: cover !important;
+  background-position: center 46% !important;
+  background-repeat: no-repeat !important;
+}
