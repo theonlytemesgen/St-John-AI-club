@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "node:crypto";
+import { createServiceClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
@@ -21,14 +23,40 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Protect the club's Gemini quota from automated or accidental request floods.
+  const forwarded = request.headers.get("x-forwarded-for");
+  const ip = request.headers.get("x-real-ip") || forwarded?.split(",").at(-1)?.trim() || "unknown";
+  const rateKey = createHash("sha256").update(`club-chatbot:${ip}`).digest("hex");
+  try {
+    const service = createServiceClient();
+    const { data: allowed, error } = await service.rpc("consume_chatbot_rate_limit", { p_key: rateKey });
+    if (error) {
+      console.error("Chatbot rate-limit check failed:", error.message);
+      return NextResponse.json({ error: "The assistant is temporarily unavailable." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
+    if (!allowed) {
+      return NextResponse.json({ error: "You've reached the chat limit for now. Please try again later." }, { status: 429, headers: { "Retry-After": "3600", "Cache-Control": "no-store" } });
+    }
+  } catch {
+    return NextResponse.json({ error: "The assistant is temporarily unavailable." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+
   let body: { messages?: ChatMessage[] };
   try {
-    body = await request.json();
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > 20000) {
+      return NextResponse.json({ error: "Chat request is too large." }, { status: 413, headers: { "Cache-Control": "no-store" } });
+    }
+    const rawBody = await request.text();
+    if (rawBody.length > 20000) {
+      return NextResponse.json({ error: "Chat request is too large." }, { status: 413, headers: { "Cache-Control": "no-store" } });
+    }
+    body = JSON.parse(rawBody);
   } catch {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  if (!Array.isArray(body.messages) || body.messages.length === 0) {
+  if (!Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > 10) {
     return NextResponse.json({ error: "Send a message to begin." }, { status: 400 });
   }
 
@@ -37,13 +65,15 @@ export async function POST(request: NextRequest) {
     if (
       !message ||
       !["user", "assistant"].includes(message.role) ||
-      typeof message.content !== "string"
+      typeof message.content !== "string" ||
+      message.content.trim().length === 0 ||
+      message.content.length > 1800
     ) {
       return null;
     }
     return {
       role: message.role === "assistant" ? "model" : "user",
-      parts: [{ text: message.content.trim().slice(0, 1800) }],
+      parts: [{ text: message.content.trim() }],
     };
   });
 
@@ -52,8 +82,13 @@ export async function POST(request: NextRequest) {
   }
 
   const validContents = contents.filter((item) => item !== null);
-  if (validContents[validContents.length - 1]?.role !== "user") {
-    return NextResponse.json({ error: "Your latest message must be a user message." }, { status: 400 });
+  if (validContents[0]?.role !== "user" || validContents[validContents.length - 1]?.role !== "user") {
+    return NextResponse.json({ error: "Chat history must begin and end with a user message." }, { status: 400 });
+  }
+  for (let i = 1; i < validContents.length; i++) {
+    if (validContents[i].role === validContents[i - 1].role) {
+      return NextResponse.json({ error: "Invalid chat history order." }, { status: 400 });
+    }
   }
 
   try {
@@ -93,7 +128,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({ answer });
+    return NextResponse.json({ answer }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json(
       { error: "I couldn't connect just now. Please try again shortly." },
