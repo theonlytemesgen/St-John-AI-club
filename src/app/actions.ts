@@ -47,11 +47,35 @@ export async function deleteContent(formData:FormData) {
  revalidatePath("/"); revalidatePath(`/admin/content/${table}`); redirect(`/admin/content/${table}?deleted=1`);
 }
 export async function reviewApplication(formData:FormData) {
- const admin=await requireAdmin(); const id=String(formData.get("id")); const status=String(formData.get("status"));
+ const admin=await requireAdmin();
+ const id=String(formData.get("id")||"").trim();
+ const status=String(formData.get("status")||"");
+ if(!id) throw new Error("Missing application ID.");
  if(!["Pending","Under Review","Approved","Rejected"].includes(status)) throw new Error("Invalid status.");
- const {error}=await admin.supabase.from("membership_applications").update({status,reviewed_at:new Date().toISOString()}).eq("id",id); if(error) throw new Error(error.message);
- await admin.supabase.from("activity_logs").insert({admin_id:admin.user.id,action:`application_${status.toLowerCase().replace(" ","_")}`,entity_type:"membership_applications",entity_id:id});
- revalidatePath("/admin/applications"); revalidatePath("/");
+
+ // Use the service client only after the administrator session has been verified.
+ // This avoids an RLS-filtered UPDATE appearing successful while changing zero rows.
+ const service=createServiceClient();
+ const {data:updated,error}=await service
+  .from("membership_applications")
+  .update({status,reviewed_at:new Date().toISOString()})
+  .eq("id",id)
+  .select("id,status")
+  .single();
+ if(error) throw new Error(`Could not update membership application: ${error.message}`);
+ if(!updated || updated.status!==status) throw new Error("The application status was not saved. Please refresh and try again.");
+
+ const {error:logError}=await admin.supabase.from("activity_logs").insert({
+  admin_id:admin.user.id,
+  action:`application_${status.toLowerCase().replace(" ","_")}`,
+  entity_type:"membership_applications",
+  entity_id:id
+ });
+ if(logError) console.error("Membership status saved, but activity logging failed:",logError.message);
+
+ revalidatePath("/admin/applications");
+ revalidatePath("/admin");
+ revalidatePath("/");
 }
 export async function updateSetting(formData:FormData) {
  const admin=await requireSuperAdmin(); const key=String(formData.get("setting_key")); const value=String(formData.get("setting_value"));
