@@ -227,7 +227,7 @@ export async function updatePassword(formData:FormData) {
 }
 
 
-const httpUrl=httpUrl.refine(value=>{const protocol=new URL(value).protocol;return protocol==="https:"||protocol==="http:";},"Only HTTP(S) URLs are allowed.");
+const httpUrl=z.string().trim().url().max(1000).refine(value=>{const protocol=new URL(value).protocol;return protocol==="https:"||protocol==="http:";},"Only HTTP(S) URLs are allowed.");
 const projectSubmissionSchema=z.object({
  submitter_name:z.string().trim().min(2).max(100),
  email:z.string().trim().email().max(254),
