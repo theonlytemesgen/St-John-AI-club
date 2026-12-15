@@ -53,9 +53,53 @@ export async function reviewApplication(formData:FormData) {
  if(!id) throw new Error("Missing application ID.");
  if(!["Pending","Under Review","Approved","Rejected"].includes(status)) throw new Error("Invalid status.");
 
- // Use the service client only after the administrator session has been verified.
- // This avoids an RLS-filtered UPDATE appearing successful while changing zero rows.
+ // Use the service role only after the administrator session has been verified.
  const service=createServiceClient();
+ const {data:target,error:targetError}=await service
+  .from("membership_applications")
+  .select("id,email,status")
+  .eq("id",id)
+  .single();
+ if(targetError||!target) throw new Error("Application not found. Refresh the page and try again.");
+
+ // The database allows only one active application per email. If an admin
+ // approves an older rejected application after a duplicate was resubmitted,
+ // close the newer pending/reviewing duplicate first. Never silently replace
+ // an already-approved application.
+ if(status==="Approved") {
+  const email=String(target.email).trim().toLowerCase();
+  const {data:otherApproved,error:approvedLookupError}=await service
+   .from("membership_applications")
+   .select("id")
+   .ilike("email",email)
+   .neq("id",id)
+   .eq("status","Approved")
+   .limit(1);
+  if(approvedLookupError) throw new Error("Could not check for an existing approved application.");
+  if(otherApproved?.length) throw new Error("This email already has another approved application. Keep that approval, or review the duplicate manually before approving this record.");
+
+  const {data:duplicates,error:duplicateLookupError}=await service
+   .from("membership_applications")
+   .select("id")
+   .ilike("email",email)
+   .neq("id",id)
+   .in("status",["Pending","Under Review"]);
+  if(duplicateLookupError) throw new Error("Could not check for duplicate applications.");
+  if(duplicates?.length) {
+   const {error:closeError}=await service
+    .from("membership_applications")
+    .update({status:"Rejected",reviewed_at:new Date().toISOString()})
+    .in("id",duplicates.map(row=>row.id));
+   if(closeError) throw new Error("Could not resolve the duplicate application. No approval was made.");
+   await admin.supabase.from("activity_logs").insert({
+    admin_id:admin.user.id,
+    action:"application_duplicate_closed",
+    entity_type:"membership_applications",
+    entity_id:id
+   });
+  }
+ }
+
  const {data:updated,error}=await service
   .from("membership_applications")
   .update({status,reviewed_at:new Date().toISOString()})
