@@ -73,7 +73,7 @@ export async function reviewApplication(formData:FormData) {
   const {data:otherApproved,error:approvedLookupError}=await service
    .from("membership_applications")
    .select("id")
-   .ilike("email",email)
+   .eq("email",email)
    .neq("id",id)
    .eq("status","Approved")
    .limit(1);
@@ -83,7 +83,7 @@ export async function reviewApplication(formData:FormData) {
   const {data:duplicates,error:duplicateLookupError}=await service
    .from("membership_applications")
    .select("id")
-   .ilike("email",email)
+   .eq("email",email)
    .neq("id",id)
    .in("status",["Pending","Under Review"]);
   if(duplicateLookupError) throw new Error("Could not check for duplicate applications.");
