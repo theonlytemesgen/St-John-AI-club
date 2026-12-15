@@ -76,7 +76,7 @@ export async function reviewApplication(formData:FormData) {
    .eq("status","Approved")
    .limit(1);
   if(approvedLookupError) throw new Error("Could not check for an existing approved application.");
-  if(otherApproved?.length) throw new Error("This email already has another approved application. Keep that approval, or review the duplicate manually before approving this record.");
+  if(otherApproved?.length) redirect("/admin/applications?error=already-approved");
 
   const {data:duplicates,error:duplicateLookupError}=await service
    .from("membership_applications")
