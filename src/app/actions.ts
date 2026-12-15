@@ -227,6 +227,7 @@ export async function updatePassword(formData:FormData) {
 }
 
 
+const httpUrl=httpUrl.refine(value=>{const protocol=new URL(value).protocol;return protocol==="https:"||protocol==="http:";},"Only HTTP(S) URLs are allowed.");
 const projectSubmissionSchema=z.object({
  submitter_name:z.string().trim().min(2).max(100),
  email:z.string().trim().email().max(254),
@@ -235,8 +236,8 @@ const projectSubmissionSchema=z.object({
  team_name:z.string().trim().max(120).optional().default(""),
  problem:z.string().trim().min(20).max(3000),
  solution:z.string().trim().min(20).max(3000),
- demo_url:z.string().trim().url().max(1000).optional().or(z.literal("")),
- repository_url:z.string().trim().url().max(1000).optional().or(z.literal("")),
+ demo_url:httpUrl.optional().or(z.literal("")),
+ repository_url:httpUrl.optional().or(z.literal("")),
  ai_tools:z.string().trim().max(1000).optional().default(""),
  team_reflection:z.string().trim().min(20).max(2000),
  website:z.string().max(0).optional()
@@ -352,8 +353,8 @@ const researchSubmissionSchema=z.object({
  research_area:z.string().trim().min(2).max(100),
  abstract:z.string().trim().min(50).max(5000),
  methodology:z.string().trim().max(5000).optional().default(""),
- paper_url:z.string().trim().url().max(1000),
- dataset_url:z.string().trim().url().max(1000).optional().or(z.literal("")),
+ paper_url:httpUrl,
+ dataset_url:httpUrl.optional().or(z.literal("")),
  website:z.string().max(0).optional()
 });
 export async function submitResearchSubmission(formData:FormData){
