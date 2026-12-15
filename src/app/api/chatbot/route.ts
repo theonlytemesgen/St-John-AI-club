@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  if (!Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > 10) {
+  if (!body || typeof body !== "object" || !Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > 10) {
     return NextResponse.json({ error: "Send a message to begin." }, { status: 400 });
   }
 
