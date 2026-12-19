@@ -334,31 +334,35 @@ export async function reviewProjectSubmission(formData:FormData){
  if(error) throw new Error(`Could not save project status: ${error.message}`);
  if(!updated || updated.status!==status) throw new Error("The project status was not saved. Refresh and try again.");
 
- // Acceptance also publishes the submission as a public project. This is
- // idempotent so saving the same Accepted status again will not create duplicates.
+ // Keep the public project listing synchronized with the latest review decision.
+ // Rejected submissions are unpublished; accepting them again republishes the same row.
+ let projectQuery=service.from("projects").select("id").eq("title",submission.project_title).limit(1);
+ if(submission.repository_url) projectQuery=projectQuery.eq("github_url",submission.repository_url);
+ const {data:matchingProject,error:projectLookupError}=await projectQuery.maybeSingle();
+ if(projectLookupError) throw new Error(`Could not check the public project listing: ${projectLookupError.message}`);
+
  if(status==="Accepted") {
-  let existingQuery=service.from("projects").select("id").eq("title",submission.project_title).limit(1);
-  if(submission.repository_url) existingQuery=existingQuery.eq("github_url",submission.repository_url);
-  const {data:existingProject,error:lookupError}=await existingQuery.maybeSingle();
-  if(lookupError) throw new Error(`Could not check whether this project is already published: ${lookupError.message}`);
-  if(!existingProject) {
-   const description=[submission.problem,submission.solution].filter(Boolean).join("\n\n");
-   const {error:publishError}=await service.from("projects").insert({
-    title:submission.project_title,
-    description,
-    problem:submission.problem,
-    solution:submission.solution,
-    technologies:submission.ai_tools?[submission.ai_tools]:[],
-    team_members:submission.team_name?[submission.team_name,submission.submitter_name]:[submission.submitter_name],
-    category:"Student project",
-    github_url:submission.repository_url||null,
-    demo_url:submission.demo_url||null,
-    status:"Proposed",
-    featured:true,
-    visibility:"public"
-   });
-   if(publishError) throw new Error(`Status was accepted, but the project could not be published: ${publishError.message}`);
-  }
+  const projectPayload={
+   title:submission.project_title,
+   description:[submission.problem,submission.solution].filter(Boolean).join("\n\n"),
+   problem:submission.problem,
+   solution:submission.solution,
+   technologies:submission.ai_tools?[submission.ai_tools]:[],
+   team_members:submission.team_name?[submission.team_name,submission.submitter_name]:[submission.submitter_name],
+   category:"Student project",
+   github_url:submission.repository_url||null,
+   demo_url:submission.demo_url||null,
+   status:"Proposed",
+   featured:true,
+   visibility:"public"
+  };
+  const publishResult=matchingProject
+   ? await service.from("projects").update(projectPayload).eq("id",matchingProject.id)
+   : await service.from("projects").insert(projectPayload);
+  if(publishResult.error) throw new Error(`Status was accepted, but the project could not be published: ${publishResult.error.message}`);
+ } else if(status==="Rejected" && matchingProject) {
+  const {error:unpublishError}=await service.from("projects").update({visibility:"private",featured:false}).eq("id",matchingProject.id);
+  if(unpublishError) throw new Error(`Submission was rejected, but its public project could not be hidden: ${unpublishError.message}`);
  }
 
  const {error:logError}=await admin.supabase.from("activity_logs").insert({
