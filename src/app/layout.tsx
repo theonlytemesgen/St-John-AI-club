@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./chatbot.css";
+import "./nav-polish.css";
 import { ClubChatbot } from "./chatbot";
 
 export const metadata: Metadata = {
