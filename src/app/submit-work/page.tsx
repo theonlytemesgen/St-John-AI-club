@@ -1,3 +1,9 @@
+import type { Metadata } from "next";
+export const metadata: Metadata = {
+  title: "Submit Work | St. John AI Club",
+  description: "Submit a student project or research paper for review by the St. John AI Club.",
+  openGraph: { title: "Submit Work | St. John AI Club", description: "Submit a student project or research paper for review by the St. John AI Club.", url: "https://ai.stjohn.edu.et/submit-work", siteName: "St. John AI Club", type: "website" },
+};
 import {submitProjectSubmission,submitResearchSubmission} from "@/app/actions";
 import {createServiceClient} from "@/lib/supabase/admin";
 export const dynamic="force-dynamic";
