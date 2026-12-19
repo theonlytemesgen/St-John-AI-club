@@ -26,7 +26,7 @@ const FAQS: FAQ[] = [
 ];
 
 function normalize(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim();
+  return value.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 }
 
 function answerQuestion(question: string) {
