@@ -7,10 +7,10 @@ type Message = { role: "user" | "assistant"; content: string };
 
 const starter: Message = {
   role: "assistant",
-  content: "Hello! I'm Ask AI Club. I can help you learn about the club, explore our projects, and find out how to get involved. What would you like to know?",
+  content: "Hello! I am Ask AI Club. Ask me questions about science, mathematics, technology, AI, programming, or the club. I will do my best to give a clear and accurate answer.",
 };
 
-const suggestions = ["What is the AI Club?", "How can I join?", "What projects do you work on?"];
+const suggestions = ["Explain artificial intelligence.", "Help me solve a math problem.", "How can I join the AI Club?"];
 
 export function ClubChatbot() {
   const [open, setOpen] = useState(false);
@@ -41,7 +41,7 @@ export function ClubChatbot() {
       const response = await fetch("/api/chatbot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: nextMessages.slice(1) }),
+        body: JSON.stringify({ messages: nextMessages.slice(1).slice(-10) }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "The assistant is unavailable.");
@@ -61,7 +61,7 @@ export function ClubChatbot() {
             <div className="club-chat-avatar"><Bot size={20} /></div>
             <div className="club-chat-heading">
               <strong>Ask AI Club</strong>
-              <span>St. John AI Club assistant</span>
+              <span>General Q&A · St. John AI Club</span>
             </div>
             <button className="club-chat-close" type="button" onClick={() => setOpen(false)} aria-label="Close chat">
               <X size={19} />
@@ -92,7 +92,7 @@ export function ClubChatbot() {
             <input
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="Ask about the AI Club…"
+              placeholder="Ask any question…"
               aria-label="Your message"
               maxLength={1800}
               disabled={loading}
