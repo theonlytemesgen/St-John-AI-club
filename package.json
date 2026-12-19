@@ -7,8 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -28,7 +27,6 @@
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.5",
     "@tailwindcss/postcss": "4.3.5",
-    "typescript": "5.8.2",
-    "@playwright/test": "1.56.1"
+    "typescript": "5.8.2"
   }
 }
