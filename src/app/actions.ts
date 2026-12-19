@@ -315,55 +315,14 @@ export async function reviewProjectSubmission(formData:FormData){
  const status=z.enum(["Submitted","Under Review","Accepted","Rejected"]).parse(String(formData.get("status")||""));
  if(!id) throw new Error("Missing submission ID.");
 
- // Verify the administrator session first, then use the service client so
- // row-level security cannot silently prevent the status update.
+ // The database function updates the review and its public project in one transaction.
  const service=createServiceClient();
- const {data:submission,error:submissionError}=await service
-  .from("project_submissions")
-  .select("*")
-  .eq("id",id)
-  .single();
- if(submissionError||!submission) throw new Error("Project submission not found. Refresh and try again.");
-
- const {data:updated,error}=await service
-  .from("project_submissions")
-  .update({status,reviewed_at:new Date().toISOString()})
-  .eq("id",id)
-  .select("id,status")
-  .single();
- if(error) throw new Error(`Could not save project status: ${error.message}`);
- if(!updated || updated.status!==status) throw new Error("The project status was not saved. Refresh and try again.");
-
- // Keep the public project listing synchronized with the latest review decision.
- // Rejected submissions are unpublished; accepting them again republishes the same row.
- let projectQuery=service.from("projects").select("id").eq("title",submission.project_title).limit(1);
- if(submission.repository_url) projectQuery=projectQuery.eq("github_url",submission.repository_url);
- const {data:matchingProject,error:projectLookupError}=await projectQuery.maybeSingle();
- if(projectLookupError) throw new Error(`Could not check the public project listing: ${projectLookupError.message}`);
-
- if(status==="Accepted") {
-  const projectPayload={
-   title:submission.project_title,
-   description:[submission.problem,submission.solution].filter(Boolean).join("\n\n"),
-   problem:submission.problem,
-   solution:submission.solution,
-   technologies:submission.ai_tools?[submission.ai_tools]:[],
-   team_members:submission.team_name?[submission.team_name,submission.submitter_name]:[submission.submitter_name],
-   category:"Student project",
-   github_url:submission.repository_url||null,
-   demo_url:submission.demo_url||null,
-   status:"Proposed",
-   featured:true,
-   visibility:"public"
-  };
-  const publishResult=matchingProject
-   ? await service.from("projects").update(projectPayload).eq("id",matchingProject.id)
-   : await service.from("projects").insert(projectPayload);
-  if(publishResult.error) throw new Error(`Status was accepted, but the project could not be published: ${publishResult.error.message}`);
- } else if(status==="Rejected" && matchingProject) {
-  const {error:unpublishError}=await service.from("projects").update({visibility:"private",featured:false}).eq("id",matchingProject.id);
-  if(unpublishError) throw new Error(`Submission was rejected, but its public project could not be hidden: ${unpublishError.message}`);
- }
+ const {error}=await service.rpc("review_project_submission",{
+  p_submission_id:id,
+  p_status:status,
+  p_admin_id:admin.user.id
+ });
+ if(error) throw new Error(`Could not review and publish the project atomically: ${error.message}`);
 
  const {error:logError}=await admin.supabase.from("activity_logs").insert({
   admin_id:admin.user.id,
@@ -371,7 +330,7 @@ export async function reviewProjectSubmission(formData:FormData){
   entity_type:"project_submissions",
   entity_id:id
  });
- if(logError) console.error("Project status saved, but activity logging failed:",logError.message);
+ if(logError) console.error("Project review saved, but activity logging failed:",logError.message);
 
  revalidatePath("/admin/submissions");
  revalidatePath("/admin");
@@ -443,11 +402,29 @@ export async function submitResearchSubmission(formData:FormData){
 }
 export async function reviewResearchSubmission(formData:FormData){
  const admin=await requireAdmin();
- const id=String(formData.get("id")||"");
- const status=z.enum(["Submitted","Under Review","Accepted","Rejected"]).parse(String(formData.get("status")));
+ const id=String(formData.get("id")||"").trim();
+ const status=z.enum(["Submitted","Under Review","Accepted","Rejected"]).parse(String(formData.get("status")||""));
  if(!id) throw new Error("Missing research submission ID.");
- const {error}=await admin.supabase.from("research_submissions").update({status,reviewed_at:new Date().toISOString()}).eq("id",id);
- if(error) throw new Error(error.message);
- await admin.supabase.from("activity_logs").insert({admin_id:admin.user.id,action:`research_submission_${status.toLowerCase().replaceAll(" ","_")}`,entity_type:"research_submissions",entity_id:id});
- revalidatePath("/admin/research-submissions");revalidatePath("/admin");
+
+ // Review state and public research record are committed atomically in Postgres.
+ const service=createServiceClient();
+ const {error}=await service.rpc("review_research_submission",{
+  p_submission_id:id,
+  p_status:status,
+  p_admin_id:admin.user.id
+ });
+ if(error) throw new Error(`Could not review and publish the research atomically: ${error.message}`);
+
+ const {error:logError}=await admin.supabase.from("activity_logs").insert({
+  admin_id:admin.user.id,
+  action:`research_submission_${status.toLowerCase().replaceAll(" ","_")}`,
+  entity_type:"research_submissions",
+  entity_id:id
+ });
+ if(logError) console.error("Research review saved, but activity logging failed:",logError.message);
+
+ revalidatePath("/admin/research-submissions");
+ revalidatePath("/admin");
+ revalidatePath("/research");
+ revalidatePath("/");
 }
