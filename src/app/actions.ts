@@ -342,7 +342,7 @@ export async function reviewProjectSubmission(formData:FormData){
   const {data:existingProject,error:lookupError}=await existingQuery.maybeSingle();
   if(lookupError) throw new Error(`Could not check whether this project is already published: ${lookupError.message}`);
   if(!existingProject) {
-   const description=[submission.problem,submission.solution].filter(Boolean).join("\\n\\n");
+   const description=[submission.problem,submission.solution].filter(Boolean).join("\n\n");
    const {error:publishError}=await service.from("projects").insert({
     title:submission.project_title,
     description,
