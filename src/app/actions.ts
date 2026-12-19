@@ -311,13 +311,33 @@ export async function requestAdminAccess(formData:FormData){
 }
 export async function reviewProjectSubmission(formData:FormData){
  const admin=await requireAdmin();
- const id=String(formData.get("id")||"");
- const status=z.enum(["Submitted","Under Review","Accepted","Rejected"]).parse(String(formData.get("status")));
+ const id=String(formData.get("id")||"").trim();
+ const status=z.enum(["Submitted","Under Review","Accepted","Rejected"]).parse(String(formData.get("status")||""));
  if(!id) throw new Error("Missing submission ID.");
- const {error}=await admin.supabase.from("project_submissions").update({status,reviewed_at:new Date().toISOString()}).eq("id",id);
- if(error) throw new Error(error.message);
- await admin.supabase.from("activity_logs").insert({admin_id:admin.user.id,action:`project_submission_${status.toLowerCase().replaceAll(" ","_")}`,entity_type:"project_submissions",entity_id:id});
- revalidatePath("/admin/submissions");revalidatePath("/admin");
+
+ // Verify the administrator session first, then use the service client so
+ // row-level security cannot silently prevent the status update.
+ const service=createServiceClient();
+ const {data:updated,error}=await service
+  .from("project_submissions")
+  .update({status,reviewed_at:new Date().toISOString()})
+  .eq("id",id)
+  .select("id,status")
+  .single();
+ if(error) throw new Error(`Could not save project status: ${error.message}`);
+ if(!updated || updated.status!==status) throw new Error("The project status was not saved. Refresh and try again.");
+
+ const {error:logError}=await admin.supabase.from("activity_logs").insert({
+  admin_id:admin.user.id,
+  action:`project_submission_${status.toLowerCase().replaceAll(" ","_")}`,
+  entity_type:"project_submissions",
+  entity_id:id
+ });
+ if(logError) console.error("Project status saved, but activity logging failed:",logError.message);
+
+ revalidatePath("/admin/submissions");
+ revalidatePath("/admin");
+ revalidatePath("/");
 }
 export async function reviewAdminAccessRequest(formData:FormData){
  const admin=await requireSuperAdmin();
