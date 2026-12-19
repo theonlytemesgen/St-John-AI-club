@@ -1,5 +1,5 @@
 import {getAdmin} from "@/lib/auth";
-const quote=(value:unknown)=>{const text=String(value??"");const safe=/^[\\s\\u0000-\\u001f]*[=+@-]/.test(text)?"'"+text:text;return '"'+safe.replaceAll('"','""')+'"';};
+const quote=(value:unknown)=>{const text=String(value??"");const safe=/^[\s\u0000-\u001f]*[=+@-]/.test(text)?"'"+text:text;return '"'+safe.replaceAll('"','""')+'"';};
 export async function GET(request:Request){
  const admin=await getAdmin();
  if(!admin)return new Response("Unauthorized",{status:401});
