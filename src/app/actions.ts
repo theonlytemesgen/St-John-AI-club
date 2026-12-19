@@ -354,6 +354,7 @@ export async function reviewProjectSubmission(formData:FormData){
     github_url:submission.repository_url||null,
     demo_url:submission.demo_url||null,
     status:"Proposed",
+    featured:true,
     visibility:"public"
    });
    if(publishError) throw new Error(`Status was accepted, but the project could not be published: ${publishError.message}`);
@@ -370,6 +371,7 @@ export async function reviewProjectSubmission(formData:FormData){
 
  revalidatePath("/admin/submissions");
  revalidatePath("/admin");
+ revalidatePath("/projects");
  revalidatePath("/");
 }
 export async function reviewAdminAccessRequest(formData:FormData){
