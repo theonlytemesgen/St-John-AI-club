@@ -975,3 +975,68 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible {
   background-position: center 46% !important;
   background-repeat: no-repeat !important;
 }
+
+
+/* Clear, tactile navigation for the main club destinations. */
+.navlinks { gap: 7px !important; }
+.navlinks a:not(.nav-join) {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 42px; padding: 0 15px; border: 1px solid transparent; border-radius: 6px;
+  color: #405b48 !important; font-size: 13px; font-weight: 600; letter-spacing: .01em;
+  transition: color .2s ease, background .2s ease, border-color .2s ease, transform .2s ease !important;
+}
+.navlinks a:not(.nav-join)::after {
+  content: ""; position: absolute; left: 15px; right: 15px; bottom: 6px; height: 2px;
+  border-radius: 2px; background: #54775a; transform: scaleX(0); transform-origin: left;
+  transition: transform .2s ease !important;
+}
+.navlinks a:not(.nav-join):hover {
+  color: #244632 !important; background: #eef3ec !important; border-color: #dce6da !important;
+  transform: translateY(-2px) !important;
+}
+.navlinks a:not(.nav-join):hover::after { transform: scaleX(1); }
+.navlinks .nav-join {
+  min-height: 44px; padding: 0 18px !important; margin-left: 5px; border-radius: 6px !important;
+  box-shadow: 0 3px 10px #315b4320 !important;
+  transition: background .2s ease, box-shadow .2s ease, transform .2s ease !important;
+}
+.navlinks .nav-join:hover {
+  background: #244632 !important; box-shadow: 0 7px 18px #315b4330 !important;
+  transform: translateY(-2px) !important;
+}
+
+/* Make the homepage destination tiles feel like intentional navigation cards. */
+.home-links-grid { gap: 12px !important; border: 0 !important; }
+.home-link-item,.home-link-item:first-child {
+  position: relative; min-height: 205px; padding: 23px 20px !important;
+  border: 1px solid #e0e7de !important; border-top: 3px solid #9eb39e !important;
+  border-radius: 8px; background: #fff !important;
+  transition: border-color .22s ease, background .22s ease, box-shadow .22s ease, transform .22s ease !important;
+}
+.home-link-item:hover {
+  border-color: #b8cbb8 !important; border-top-color: #315b43 !important;
+  background: #fbfdf9 !important; box-shadow: 0 10px 24px #29463512 !important;
+  transform: translateY(-4px) !important;
+}
+.home-link-item h3 { transition: color .2s ease !important; }
+.home-link-item:hover h3 { color: #315b43 !important; }
+.home-link-item a {
+  display: inline-flex !important; align-items: center; gap: 7px; width: fit-content;
+  padding: 8px 12px; border: 1px solid #dce6da; border-radius: 5px;
+  background: #f3f6f1; color: #315b43 !important; font-size: 12px; font-weight: 700;
+  transition: background .2s ease, color .2s ease, border-color .2s ease, gap .2s ease !important;
+}
+.home-link-item a:hover {
+  gap: 12px; border-color: #315b43; background: #315b43 !important; color: #fff !important;
+}
+.home-link-item a:focus-visible,.navlinks a:focus-visible {
+  outline: 3px solid #9bb69c !important; outline-offset: 3px;
+}
+@media(max-width:900px) { .home-link-item,.home-link-item:first-child { min-height: 170px; } }
+@media(max-width:600px) {
+  .home-links-grid { gap: 10px !important; }
+  .home-link-item,.home-link-item:first-child { min-height: 0; padding: 20px !important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .navlinks a,.navlinks a::after,.home-link-item,.home-link-item a { transition: none !important; }
+}
