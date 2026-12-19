@@ -6,7 +6,7 @@ export async function getPublicContent() {
  const service = createServiceClient();
  const [research,projects,events,team,news,resources,gallery,questions,achievements,settings,members] = await Promise.all([
   supabase.from("research").select("*").eq("visibility","public").eq("status","Published").order("publication_date",{ascending:false}),
-  supabase.from("projects").select("*").eq("visibility","public").neq("status","Archived").order("created_at",{ascending:false}),
+  supabase.from("projects").select("*").eq("visibility","public").neq("status","Archived").order("featured",{ascending:false}).order("created_at",{ascending:false}),
   supabase.from("events").select("*").eq("visibility","public").not("status","in","(Cancelled,Archived)").order("event_date",{ascending:true}),
   supabase.from("team_members").select("*").eq("is_visible",true).order("display_order"),
   supabase.from("announcements").select("*").eq("status","Published").order("publication_date",{ascending:false}),
