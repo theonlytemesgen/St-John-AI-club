@@ -1,8 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Privacy Policy | St. John AI Club",
   description: "How the St. John AI Club website collects, uses, protects and retains information.",
+  alternates: { canonical: "https://ai.stjohn.edu.et/privacy" },
+  openGraph: {
+    title: "Privacy Policy | St. John AI Club",
+    description: "How the St. John AI Club website collects, uses, protects and retains information.",
+    url: "https://ai.stjohn.edu.et/privacy",
+    siteName: "St. John AI Club",
+    type: "website",
+  },
 };
 
 export default function Privacy() {
