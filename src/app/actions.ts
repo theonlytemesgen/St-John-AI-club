@@ -17,9 +17,11 @@ function parseValue(key:string,value:FormDataEntryValue|null) {
  if (["authors","technologies","team_members"].includes(key)) return raw?raw.split("\n").map(x=>x.trim()).filter(Boolean):[];
  if (nullableFields.has(key)&&raw==="") return null;
  if(raw.length>20000)throw new Error(`${key} is too long.`);
- if (["image_url","pdf_url","resource_url","certificate_url"].includes(key)&&raw&&!/^https?:\/\//i.test(raw)){if(raw.startsWith("/")||raw.includes("..")||raw.includes("\\")||raw.length>500)throw new Error(`${key} must be a valid storage path or HTTP(S) URL.`);}
- if (["image_url","pdf_url","external_url","github_url","demo_url","registration_url","source_url","resource_url","certificate_url"].includes(key)&&raw&&/^https?:\/\//i.test(raw)){let u:URL;try{u=new URL(raw)}catch{throw new Error(`${key} must be a valid URL.`)}if(!["https:","http:"].includes(u.protocol))throw new Error(`${key} must use HTTPS or HTTP.`);}
- if (["external_url","github_url","demo_url","registration_url","source_url"].includes(key)&&raw&&!/^https?:\/\//i.test(raw))throw new Error(`${key} must be an HTTP(S) URL.`);
+ const urlFields=["image_url","pdf_url","external_url","github_url","demo_url","registration_url","source_url","resource_url","certificate_url"];
+ if(urlFields.includes(key)&&raw){
+  if(/^https?:\/\//i.test(raw)){let u:URL;try{u=new URL(raw)}catch{throw new Error(`${key} must be a valid URL.`)}if(!["https:","http:"].includes(u.protocol)||!u.hostname)throw new Error(`${key} must use a valid HTTP(S) URL.`);}
+  else if(["external_url","github_url","demo_url","registration_url","source_url"].includes(key)||!/^[A-Za-z0-9][A-Za-z0-9 _./-]*$/.test(raw)||raw.includes("..")||raw.includes("\\")||raw.length>500)throw new Error(`${key} must be a valid storage path or HTTP(S) URL.`);
+ }
  return raw;
 }
 export async function saveContent(formData:FormData) {
@@ -47,11 +49,79 @@ export async function deleteContent(formData:FormData) {
  revalidatePath("/"); revalidatePath(`/admin/content/${table}`); redirect(`/admin/content/${table}?deleted=1`);
 }
 export async function reviewApplication(formData:FormData) {
- const admin=await requireAdmin(); const id=String(formData.get("id")); const status=String(formData.get("status"));
+ const admin=await requireAdmin();
+ const id=String(formData.get("id")||"").trim();
+ const status=String(formData.get("status")||"");
+ if(!id) throw new Error("Missing application ID.");
  if(!["Pending","Under Review","Approved","Rejected"].includes(status)) throw new Error("Invalid status.");
- const {error}=await admin.supabase.from("membership_applications").update({status,reviewed_at:new Date().toISOString()}).eq("id",id); if(error) throw new Error(error.message);
- await admin.supabase.from("activity_logs").insert({admin_id:admin.user.id,action:`application_${status.toLowerCase().replace(" ","_")}`,entity_type:"membership_applications",entity_id:id});
- revalidatePath("/admin/applications"); revalidatePath("/");
+
+ // Use the service role only after the administrator session has been verified.
+ const service=createServiceClient();
+ const {data:target,error:targetError}=await service
+  .from("membership_applications")
+  .select("id,email,status")
+  .eq("id",id)
+  .single();
+ if(targetError||!target) throw new Error("Application not found. Refresh the page and try again.");
+
+ // The database allows only one active application per email. If an admin
+ // approves an older rejected application after a duplicate was resubmitted,
+ // close the newer pending/reviewing duplicate first. Never silently replace
+ // an already-approved application.
+ if(status==="Approved") {
+  const email=String(target.email).trim().toLowerCase();
+  const {data:otherApproved,error:approvedLookupError}=await service
+   .from("membership_applications")
+   .select("id")
+   .eq("email",email)
+   .neq("id",id)
+   .eq("status","Approved")
+   .limit(1);
+  if(approvedLookupError) throw new Error("Could not check for an existing approved application.");
+  if(otherApproved?.length) redirect("/admin/applications?error=already-approved");
+
+  const {data:duplicates,error:duplicateLookupError}=await service
+   .from("membership_applications")
+   .select("id")
+   .eq("email",email)
+   .neq("id",id)
+   .in("status",["Pending","Under Review"]);
+  if(duplicateLookupError) throw new Error("Could not check for duplicate applications.");
+  if(duplicates?.length) {
+   const {error:closeError}=await service
+    .from("membership_applications")
+    .update({status:"Rejected",reviewed_at:new Date().toISOString()})
+    .in("id",duplicates.map(row=>row.id));
+   if(closeError) throw new Error("Could not resolve the duplicate application. No approval was made.");
+   await admin.supabase.from("activity_logs").insert({
+    admin_id:admin.user.id,
+    action:"application_duplicate_closed",
+    entity_type:"membership_applications",
+    entity_id:id
+   });
+  }
+ }
+
+ const {data:updated,error}=await service
+  .from("membership_applications")
+  .update({status,reviewed_at:new Date().toISOString()})
+  .eq("id",id)
+  .select("id,status")
+  .single();
+ if(error) throw new Error(`Could not update membership application: ${error.message}`);
+ if(!updated || updated.status!==status) throw new Error("The application status was not saved. Please refresh and try again.");
+
+ const {error:logError}=await admin.supabase.from("activity_logs").insert({
+  admin_id:admin.user.id,
+  action:`application_${status.toLowerCase().replace(" ","_")}`,
+  entity_type:"membership_applications",
+  entity_id:id
+ });
+ if(logError) console.error("Membership status saved, but activity logging failed:",logError.message);
+
+ revalidatePath("/admin/applications");
+ revalidatePath("/admin");
+ revalidatePath("/");
 }
 export async function updateSetting(formData:FormData) {
  const admin=await requireSuperAdmin(); const key=String(formData.get("setting_key")); const value=String(formData.get("setting_value"));
@@ -107,11 +177,8 @@ export async function submitMembership(formData:FormData) {
  const {data:applicationSetting,error:applicationSettingError}=await service.from("website_settings").select("setting_value").eq("setting_key","membership_applications_open").maybeSingle();
  if(applicationSettingError) redirect("/join?error=failed");
  if(applicationSetting?.setting_value==="false") redirect("/join?error=closed");
- const headerStore=await headers();
- const ip=(headerStore.get("x-forwarded-for")||headerStore.get("x-real-ip")||"unknown").split(",")[0].trim();
- const rateKey=createHash("sha256").update(`${ip}:${parsed.data.email.toLowerCase()}`).digest("hex");
- const {data:rateAllowed,error:rateError}=await service.rpc("consume_membership_rate_limit",{p_key:rateKey});
- if(rateError) redirect("/join?error=failed");
+ const rateAllowed=await consumeSubmissionLimits(parsed.data.email,"membership");
+ if(rateAllowed===null) redirect("/join?error=failed");
  if(!rateAllowed) redirect("/join?error=rate");
  const {error}=await service.from("membership_applications").insert({full_name:parsed.data.full_name,email:parsed.data.email.toLowerCase(),grade:parsed.data.grade,interests:parsed.data.interests,skills:parsed.data.skills,motivation:parsed.data.motivation});
  if(error) redirect(`/join?error=${encodeURIComponent(error.code==="23505"?"duplicate":"failed")}`);
@@ -133,9 +200,8 @@ export async function submitContactMessage(formData:FormData){
  if(!parsed.success) redirect("/contact?contact=invalid");
  if(parsed.data.website) redirect("/contact?contact=sent");
  const service=createServiceClient();
- const rateKey=await getSubmissionRateKey(parsed.data.email,"contact-message");
- const {data:allowed,error:rateError}=await service.rpc("consume_membership_rate_limit",{p_key:rateKey});
- if(rateError) redirect("/contact?contact=failed");
+ const allowed=await consumeSubmissionLimits(parsed.data.email,"contact-message");
+ if(allowed===null) redirect("/contact?contact=failed");
  if(!allowed) redirect("/contact?contact=rate");
  const {error}=await service.from("contact_messages").insert({
   full_name:parsed.data.full_name,email:parsed.data.email.toLowerCase(),
@@ -161,6 +227,7 @@ export async function updatePassword(formData:FormData) {
 }
 
 
+const httpUrl=z.string().trim().url().max(1000).refine(value=>{const protocol=new URL(value).protocol;return protocol==="https:"||protocol==="http:";},"Only HTTP(S) URLs are allowed.");
 const projectSubmissionSchema=z.object({
  submitter_name:z.string().trim().min(2).max(100),
  email:z.string().trim().email().max(254),
@@ -169,8 +236,8 @@ const projectSubmissionSchema=z.object({
  team_name:z.string().trim().max(120).optional().default(""),
  problem:z.string().trim().min(20).max(3000),
  solution:z.string().trim().min(20).max(3000),
- demo_url:z.string().trim().url().max(1000).optional().or(z.literal("")),
- repository_url:z.string().trim().url().max(1000).optional().or(z.literal("")),
+ demo_url:httpUrl.optional().or(z.literal("")),
+ repository_url:httpUrl.optional().or(z.literal("")),
  ai_tools:z.string().trim().max(1000).optional().default(""),
  team_reflection:z.string().trim().min(20).max(2000),
  website:z.string().max(0).optional()
@@ -181,10 +248,22 @@ const adminAccessRequestSchema=z.object({
  reason:z.string().trim().min(10).max(1000),
  website:z.string().max(0).optional()
 });
-async function getSubmissionRateKey(email:string,scope:string){
+async function consumeSubmissionLimits(email:string,scope:string):Promise<boolean|null>{
  const headerStore=await headers();
- const ip=(headerStore.get("x-forwarded-for")||headerStore.get("x-real-ip")||"unknown").split(",")[0].trim();
- return createHash("sha256").update(`${scope}:${ip}:${email.toLowerCase()}`).digest("hex");
+ // Prefer the platform-provided client IP; if unavailable, use the final proxy hop.
+ const forwarded=headerStore.get("x-forwarded-for");
+ const ip=headerStore.get("x-real-ip")||forwarded?.split(",").at(-1)?.trim()||"unknown";
+ const keys=[
+  createHash("sha256").update(`${scope}:ip:${ip}`).digest("hex"),
+  createHash("sha256").update(`${scope}:email:${email.toLowerCase()}`).digest("hex")
+ ];
+ const service=createServiceClient();
+ for(const p_key of keys){
+  const {data,error}=await service.rpc("consume_membership_rate_limit",{p_key});
+  if(error)return null;
+  if(!data)return false;
+ }
+ return true;
 }
 export async function submitProjectSubmission(formData:FormData){
  const returnPath=formData.get("return_to")==="/submit-work"?"/submit-work":"/submit-project";
@@ -200,9 +279,8 @@ export async function submitProjectSubmission(formData:FormData){
  const {data:setting,error:settingError}=await service.from("website_settings").select("setting_value").eq("setting_key","project_submissions_open").maybeSingle();
  if(settingError) redirect(returnPath+"?project=failed");
  if(setting?.setting_value==="false") redirect(returnPath+"?project=closed");
- const rateKey=await getSubmissionRateKey(parsed.data.email,"project-submission");
- const {data:allowed,error:rateError}=await service.rpc("consume_membership_rate_limit",{p_key:rateKey});
- if(rateError) redirect(returnPath+"?project=failed");
+ const allowed=await consumeSubmissionLimits(parsed.data.email,"project-submission");
+ if(allowed===null) redirect(returnPath+"?project=failed");
  if(!allowed) redirect(returnPath+"?project=rate");
  const {error}=await service.from("project_submissions").insert({
   submitter_name:parsed.data.submitter_name,email:parsed.data.email.toLowerCase(),grade:parsed.data.grade,
@@ -224,9 +302,8 @@ export async function requestAdminAccess(formData:FormData){
  const {data:existingProfile,error:profileError}=await service.from("profiles").select("id").eq("email",email).maybeSingle();
  if(profileError) redirect("/admin/request-access?error=failed");
  if(existingProfile) redirect("/admin/request-access?error=already");
- const rateKey=await getSubmissionRateKey(email,"admin-access-request");
- const {data:allowed,error:rateError}=await service.rpc("consume_membership_rate_limit",{p_key:rateKey});
- if(rateError) redirect("/admin/request-access?error=failed");
+ const allowed=await consumeSubmissionLimits(email,"admin-access-request");
+ if(allowed===null) redirect("/admin/request-access?error=failed");
  if(!allowed) redirect("/admin/request-access?error=rate");
  const {error}=await service.from("admin_access_requests").insert({full_name:parsed.data.full_name,email,reason:parsed.data.reason});
  if(error) redirect(`/admin/request-access?error=${error.code==="23505"?"pending":"failed"}`);
@@ -276,8 +353,8 @@ const researchSubmissionSchema=z.object({
  research_area:z.string().trim().min(2).max(100),
  abstract:z.string().trim().min(50).max(5000),
  methodology:z.string().trim().max(5000).optional().default(""),
- paper_url:z.string().trim().url().max(1000),
- dataset_url:z.string().trim().url().max(1000).optional().or(z.literal("")),
+ paper_url:httpUrl,
+ dataset_url:httpUrl.optional().or(z.literal("")),
  website:z.string().max(0).optional()
 });
 export async function submitResearchSubmission(formData:FormData){
@@ -293,9 +370,8 @@ export async function submitResearchSubmission(formData:FormData){
  const {data:setting,error:settingError}=await service.from("website_settings").select("setting_value").eq("setting_key","research_submissions_open").maybeSingle();
  if(settingError) redirect("/submit-work?research=failed");
  if(setting?.setting_value==="false") redirect("/submit-work?research=closed");
- const rateKey=await getSubmissionRateKey(parsed.data.email,"research-submission");
- const {data:allowed,error:rateError}=await service.rpc("consume_membership_rate_limit",{p_key:rateKey});
- if(rateError) redirect("/submit-work?research=failed");
+ const allowed=await consumeSubmissionLimits(parsed.data.email,"research-submission");
+ if(allowed===null) redirect("/submit-work?research=failed");
  if(!allowed) redirect("/submit-work?research=rate");
  const {error}=await service.from("research_submissions").insert({
   submitter_name:parsed.data.submitter_name,email:parsed.data.email.toLowerCase(),grade:parsed.data.grade,

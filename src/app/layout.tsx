@@ -1,4 +1,26 @@
 import type { Metadata } from "next";
 import "./globals.css";
-export const metadata:Metadata={title:"AI Club | Exploring Intelligence. Engineering Tomorrow.",description:"A student-led community exploring artificial intelligence, scientific research, and innovative technologies."};
-export default function RootLayout({children}:{children:React.ReactNode}) { return <html lang="en"><body>{children}</body></html>; }
+import "./chatbot.css";
+import { ClubChatbot } from "./chatbot";
+
+export const metadata: Metadata = {
+  title: "St. John AI Club | Learn, Explore, Create",
+  description:
+    "A student community at St. John Baptist De La Salle Catholic School, learning, researching, and building together.",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: "/icon.svg",
+    apple: "/icon.svg",
+  },
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        {children}
+        <ClubChatbot />
+      </body>
+    </html>
+  );
+}
