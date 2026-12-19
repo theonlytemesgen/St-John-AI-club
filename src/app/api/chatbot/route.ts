@@ -78,6 +78,7 @@ export async function POST(request: NextRequest) {
   }
 
   const messages = body.messages.slice(-10);
+  while (messages[0]?.role === "assistant") messages.shift();
   const contents = messages.map((message) => {
     if (
       !message ||
