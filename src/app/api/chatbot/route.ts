@@ -15,15 +15,15 @@ Be welcoming, concise, clear, and age-appropriate. Use plain English. If asked h
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
 export async function POST(request: NextRequest) {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
-      { error: "The AI assistant is not configured yet. Please try again later." },
+      { error: "The AI assistant needs an HF_TOKEN configured in Vercel before it can answer." },
       { status: 503 },
     );
   }
 
-  // Protect the club's Gemini quota from automated or accidental request floods.
+  // Protect the club's AI inference quota from automated or accidental request floods.
   const forwarded = request.headers.get("x-forwarded-for");
   const ip = request.headers.get("x-real-ip") || forwarded?.split(",").at(-1)?.trim() || "unknown";
   const rateKey = createHash("sha256").update(`club-chatbot:${ip}`).digest("hex");
@@ -93,22 +93,26 @@ export async function POST(request: NextRequest) {
 
   try {
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      "https://router.huggingface.co/v1/chat/completions",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
         cache: "no-store",
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents: validContents,
-          generationConfig: { maxOutputTokens: 500 },
+          model: process.env.HF_MODEL || "Qwen/Qwen3-14B",
+          messages: [
+            { role: "system", content: SYSTEM_PROMPT },
+            ...validContents.map((item) => ({ role: item.role === "model" ? "assistant" : "user", content: item.parts[0].text })),
+          ],
+          max_tokens: 500,
+          temperature: 0.4,
         }),
         signal: AbortSignal.timeout(25000),
       },
     );
 
     if (!response.ok) {
-      console.error("Gemini chatbot request failed:", response.status);
+      console.error("Hugging Face chatbot request failed:", response.status);
       return NextResponse.json(
         { error: "The assistant is temporarily unavailable. Please try again shortly." },
         { status: 502 },
@@ -116,10 +120,7 @@ export async function POST(request: NextRequest) {
     }
 
     const data = await response.json();
-    const answer = data.candidates?.[0]?.content?.parts
-      ?.map((part: { text?: string }) => part.text ?? "")
-      .join("")
-      .trim();
+    const answer = data.choices?.[0]?.message?.content?.trim();
 
     if (!answer) {
       return NextResponse.json(
