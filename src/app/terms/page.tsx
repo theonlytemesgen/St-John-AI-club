@@ -1,8 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Terms of Use | St. John AI Club",
   description: "Terms for using the St. John AI Club website and submitting student work.",
+  alternates: { canonical: "https://ai.stjohn.edu.et/terms" },
+  openGraph: {
+    title: "Terms of Use | St. John AI Club",
+    description: "Terms for using the St. John AI Club website and submitting student work.",
+    url: "https://ai.stjohn.edu.et/terms",
+    siteName: "St. John AI Club",
+    type: "website",
+  },
 };
 
 export default function Terms() {
